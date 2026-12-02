@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
@@ -40,8 +39,7 @@ fun GamePhotoBlock(
     images: List<ImageRequest>,
     onAddPhotoClick: () -> Unit,
     onPhotoClick: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    borderWidth: Dp = 5.dp
+    modifier: Modifier = Modifier
 ) {
     val displayedImages = images.take(3)
 
@@ -77,7 +75,7 @@ fun GamePhotoBlock(
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS))
                         .border(
-                            borderWidth,
+                            UiConstants.PHOTO_BORDER_SIZE,
                             color = MaterialTheme.colorScheme.surface,
                             shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS)
                         )
@@ -116,7 +114,7 @@ fun GamePhotoBlock(
                         .clip(RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS))
                         .background(MaterialTheme.colorScheme.surface)
                         .border(
-                            width = 5.dp,
+                            width = UiConstants.PHOTO_BORDER_SIZE,
                             color = MaterialTheme.colorScheme.surface,
                             shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS)
                         )
