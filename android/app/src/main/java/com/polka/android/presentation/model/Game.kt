@@ -12,17 +12,19 @@ data class Game (
     val userRating: Int?, //
     val userRatingColor: Color?, //
 
-    val averageSessionTime: String?,
+    val averageSessionTime: String?, //
 
     val id: Long,
     val name: String, //
+    val bggUrl: String?,
 
     val shortDescription: String?, //
     val description: String?, //
     val releaseYear: String?, //
 
-    val gameImage: ImageRequest?,
-    val userImages: List<ImageRequest>,
+    val gameImage: ImageRequest?, //
+    val userImages: List<ImageRequest>, //
+    val note: String?,
 
     val playerCount: String?, //
     val bestPlayerCount: String?, //

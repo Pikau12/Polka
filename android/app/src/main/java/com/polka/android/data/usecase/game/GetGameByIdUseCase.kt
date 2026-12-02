@@ -66,6 +66,8 @@ class GameAndCollectionItemMapper @Inject constructor(
 
             id = game.id,
             name = game.name,
+            bggUrl = game.bggUrl,
+
             shortDescription = game.shortDescription,
             description = game.description,
             releaseYear = game.releaseYear,
@@ -73,6 +75,7 @@ class GameAndCollectionItemMapper @Inject constructor(
             gameImage = game.gameImage?.let{ imageRepository.toRequest(it) },
             userImages = collectionItem?.images?.map { imageRepository.toRequest(it) }
                 ?: emptyList(),
+            note = collectionItem?.note,
 
             playerCount = game.playerCount?.joinToString("-"), // TODO actualize format
             bestPlayerCount = game.bestPlayerCount?.joinToString("-"), // TODO actualize format
