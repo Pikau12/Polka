@@ -37,4 +37,6 @@ object UiConstants {
     val SMALL_ICON_BACKGROUND_CORNER_RADIUS = 8.dp
 
     val SPACE_BETWEEN_RATING_AND_STAR_ICON = 3.dp
+
+    val PHOTO_BLOCK_HEIGHT = 160.dp
 }

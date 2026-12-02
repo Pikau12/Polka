@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,16 +16,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +33,7 @@ import coil3.request.ImageRequest
 import com.polka.android.R
 import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.theme.PolkaTheme
+import com.polka.android.presentation.common.buttons.AddPhotoButton
 
 @Composable
 fun GamePhotoBlock(
@@ -48,20 +44,9 @@ fun GamePhotoBlock(
     borderWidth: Dp = 5.dp
 ) {
     val displayedImages = images.take(3)
-    val blockHeight = 160.dp
 
     if (displayedImages.isEmpty()) {
-        Row (
-            modifier = modifier
-                .height(blockHeight)
-                .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS)
-                ),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
-        ){
+        PhotoContainer(modifier){
             AddPhotoButton(onClick = onAddPhotoClick)
 
             Box(
@@ -77,17 +62,7 @@ fun GamePhotoBlock(
         }
     }
     else if (displayedImages.size == 1){
-        Row (
-            modifier = modifier
-                .height(blockHeight)
-                .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS)
-                ),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
-        ){
+        PhotoContainer(modifier){
             AddPhotoButton(onClick = onAddPhotoClick)
 
             Box(
@@ -115,7 +90,7 @@ fun GamePhotoBlock(
     else {
         BoxWithConstraints(
             modifier = modifier
-                .height(blockHeight)
+                .height(UiConstants.PHOTO_BLOCK_HEIGHT)
                 .fillMaxWidth()
                 .background(
                     MaterialTheme.colorScheme.surface,
@@ -158,44 +133,22 @@ fun GamePhotoBlock(
 }
 
 @Composable
-fun AddPhotoButton(
+fun PhotoContainer(
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    borderWidth: Dp = 5.dp
+    content: @Composable (() -> Unit)
 ){
-    Box(
+    Row (
         modifier = modifier
-            .fillMaxHeight()
-            .aspectRatio(1f)
+            .height(UiConstants.PHOTO_BLOCK_HEIGHT)
+            .fillMaxWidth()
             .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS)
-            )
-            .border(
-                borderWidth,
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS)
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+            ),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
     ){
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                Icons.Filled.Add,
-                contentDescription = "Add photo button",
-                modifier = Modifier.size(70.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = "Add photo",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.titleLarge
-            )
-        }
+        content()
     }
 }
 
