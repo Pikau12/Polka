@@ -49,7 +49,6 @@ fun GamePhotoBlock(
 ) {
     val displayedImages = images.take(3)
     val blockHeight = 160.dp
-    val itemSize = blockHeight - (borderWidth * 2)
 
     if (displayedImages.isEmpty()) {
         Row (
