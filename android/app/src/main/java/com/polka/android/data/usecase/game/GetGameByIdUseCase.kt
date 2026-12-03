@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import com.polka.android.utils.playerCountListToString
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetGameByIdUseCase @Inject constructor(
@@ -52,7 +53,7 @@ class GameAndCollectionItemMapper @Inject constructor(
         return Game( // TODO : update
             isUserCreated = game.bggId == null,
             isInUserCollection = collectionItem != null,
-            isActiveUserCreation = false, // TODO
+            isActiveUserCreation = false, // TODO: after pull request
 
             status = collectionItem?.status?.toUIStatusSet(),
             userRating = collectionItem?.rating,
@@ -75,9 +76,13 @@ class GameAndCollectionItemMapper @Inject constructor(
                 ?: emptyList(),
             note = collectionItem?.note,
 
-            playerCount = game.playerCount?.joinToString("-"), // TODO actualize format
-            bestPlayerCount = game.bestPlayerCount?.joinToString("-"), // TODO actualize format
-            timeRange = game.timeRange?.let { "${it.start}-${it.endInclusive}" },
+            playerCount = game.playerCount?.let { list ->
+                playerCountListToString(list)
+            },
+            bestPlayerCount = game.bestPlayerCount?.let { list ->
+                playerCountListToString(list)
+            },
+            timeRange = game.timeRange?.let { "${it.start}-${it.endInclusive}" }, // TODO: what is the format?
             ageRestriction = game.ageRestriction?.toString(),
             weight = game.weight?.toString(),
             weightColor = game.weight?.let { w ->
