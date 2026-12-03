@@ -46,11 +46,9 @@ class GameAndCollectionItemMapper @Inject constructor(
     private val imageRepository: ImageRepository
 ) {
     fun map(
-        game: com.polka.android.data.model.Game?,
+        game: com.polka.android.data.model.Game,
         collectionItem: com.polka.android.data.model.CollectionItem?,
-    ): Game? {
-        if (game == null) return null
-
+    ): Game {
         return Game( // TODO : update
             isUserCreated = game.bggId == null,
             isInUserCollection = collectionItem != null,
