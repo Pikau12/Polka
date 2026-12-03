@@ -152,7 +152,7 @@ class CollectionViewModel @Inject constructor(
         _state.update { it.copy(
             isBannerVisible = true,
             bannerMessage = message,
-            bannerTextColor = PolkaErrorTextColor // не забудь импорт
+            bannerTextColor = PolkaErrorTextColor
         ) }
 
         bannerJob = viewModelScope.launch {
