@@ -5,18 +5,24 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.polka.android.presentation.common.buttons.AddSessionButton
@@ -43,6 +49,22 @@ fun GameScreen(
     ) { uris: List<Uri> ->
         if (uris.isNotEmpty()) {
             viewModel.handleEvent(GameScreenEvent.onImagesSelected(uris))
+        }
+    }
+
+    // Log the error only when the game changes
+    LaunchedEffect(state.game) {
+        val game = state.game
+        if (game != null && !game.isUserCreated) {
+            if (game.bggAverageRating == null ||
+                game.polkaAverageRating == null ||
+                game.bggAverageRatingColor == null ||
+                game.polkaAverageRatingColor == null ||
+                game.bggNumberOfRatings == null ||
+                game.polkaNumberOfRatings == null
+            ) {
+                Log.e("Game screen error", "one of the rating fields of game is null when game is not user created")
+            }
         }
     }
 
@@ -103,31 +125,21 @@ fun GameScreen(
                     }
 
                     if (!game.isUserCreated) {
-                        if (game.bggAverageRating != null &&
-                            game.polkaAverageRating != null &&
-                            game.bggAverageRatingColor != null &&
-                            game.polkaAverageRatingColor != null &&
-                            game.bggNumberOfRatings != null &&
-                            game.polkaNumberOfRatings != null
-                        ) {
-                            item {
-                                GameRatingBlock(
-                                    bggAverageRating = game.bggAverageRating,
-                                    bggAverageRatingColor = game.bggAverageRatingColor,
-                                    polkaAverageRating = game.polkaAverageRating,
-                                    polkaAverageRatingColor = game.polkaAverageRatingColor,
-                                    bggNumberOfRatings = game.bggNumberOfRatings,
-                                    polkaNumberOfRatings = game.polkaNumberOfRatings,
-                                    userRating = game.userRating,
-                                    userRatingColor = game.userRatingColor,
-                                    onUserRatingClick = {
-                                        viewModel.handleEvent(GameScreenEvent.onUserRatingClick)
-                                    },
-                                    isInCollection = game.isInUserCollection
-                                )
-                            }
-                        } else {
-                            Log.e("Game screen error", "one of the rating fields of game is null when game is not user created")
+                        item {
+                            GameRatingBlock(
+                                bggAverageRating = game.bggAverageRating ?: "N/A",
+                                bggAverageRatingColor = game.bggAverageRatingColor ?: Color.Gray,
+                                polkaAverageRating = game.polkaAverageRating ?: "N/A",
+                                polkaAverageRatingColor = game.polkaAverageRatingColor ?: Color.Gray,
+                                bggNumberOfRatings = game.bggNumberOfRatings ?: "0",
+                                polkaNumberOfRatings = game.polkaNumberOfRatings ?: "0",
+                                userRating = game.userRating,
+                                userRatingColor = game.userRatingColor,
+                                onUserRatingClick = {
+                                    viewModel.handleEvent(GameScreenEvent.onUserRatingClick)
+                                },
+                                isInCollection = game.isInUserCollection
+                            )
                         }
                     }
 
@@ -148,10 +160,22 @@ fun GameScreen(
                     }
                 }
 
+                // Blocking UI when images is saving
                 if (state.isSavingImages) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { /* snap up click */ }
+                            .background(Color.Black.copy(alpha = 0.3f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }
