@@ -51,7 +51,7 @@ func (r *SessionRepository) Create(ctx context.Context, session *domain.Session)
 		participants := make([]domain.SessionParticipant, 0, len(session.Participants))
 
 		for _, participant := range session.Participants {
-			mdlParticipant, err := sessionParticipantToModel(&participant, session.ID)
+			mdlParticipant, err := sessionParticipantToModel(&participant, dbSession.ID)
 			if err != nil {
 				return fmt.Errorf("create participant model: %w", err)
 			}
@@ -253,11 +253,7 @@ func (r *SessionRepository) Delete(ctx context.Context, id, creatorID int64) err
 	return nil
 }
 
-func syncSessionParticipants(
-	tx *gorm.DB,
-	sessionID int64,
-	participants []domain.SessionParticipant,
-) error {
+func syncSessionParticipants(tx *gorm.DB, sessionID int64, participants []domain.SessionParticipant) error {
 	ids := make([]int64, 0, len(participants))
 	seen := make(map[int64]struct{}, len(participants))
 	models := make([]model.SessionParticipant, 0, len(participants))
