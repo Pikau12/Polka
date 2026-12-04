@@ -1,7 +1,10 @@
 package model
 
 import (
+	"database/sql/driver"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 type CollectionItemStatus string
@@ -23,13 +26,37 @@ const (
 
 type CollectionItemStatuses []CollectionItemStatus
 
+func (statuses CollectionItemStatuses) Value() (driver.Value, error) {
+	values := make(pq.StringArray, len(statuses))
+	for i, status := range statuses {
+		values[i] = string(status)
+	}
+
+	return values.Value()
+}
+
+func (statuses *CollectionItemStatuses) Scan(value any) error {
+	var values pq.StringArray
+	if err := values.Scan(value); err != nil {
+		return err
+	}
+
+	result := make(CollectionItemStatuses, len(values))
+	for i, value := range values {
+		result[i] = CollectionItemStatus(value)
+	}
+
+	*statuses = result
+	return nil
+}
+
 type CollectionItem struct {
 	OwnerID int64 `gorm:"primaryKey;autoIncrement:false"`
 	GameID  int64 `gorm:"primaryKey;autoIncrement:false"`
 
 	Note   *string
 	Rating *int32
-	Status CollectionItemStatuses `gorm:"serializer:json;type:jsonb"`
+	Status CollectionItemStatuses `gorm:"type:text[]"`
 
 	CreatedAt time.Time
 	UpdatedAt time.Time

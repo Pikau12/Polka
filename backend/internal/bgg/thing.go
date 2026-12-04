@@ -41,7 +41,7 @@ func (c *Client) Thing(ctx context.Context, bggIDs []int64) ([]domain.BggGameThi
 		return nil, fmt.Errorf("do request thing: %w", err)
 	}
 
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("bad status thing: %s", resp.Status)
 	}
