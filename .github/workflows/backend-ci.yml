@@ -40,4 +40,4 @@ jobs:
         run: go test -count=1 ./...
 
       - name: Build backend image
-        run: docker build --target run -t polka-backend:ci .
+        run: docker build -t polka-backend:ci .
