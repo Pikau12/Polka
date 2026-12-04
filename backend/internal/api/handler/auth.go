@@ -30,8 +30,23 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
+<<<<<<< HEAD
 	if !h.registrations.allow(c.RemoteIP()) {
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": "registration_rate_limited"})
+=======
+	if err := h.service.Register(c.Request.Context(), request); err != nil {
+		if errors.Is(err, service.ErrUserAlreadyExists) {
+			c.JSON(http.StatusConflict, gin.H{"error": "user already exists"})
+			return
+		}
+
+		h.log.ErrorContext(
+			c.Request.Context(),
+			"failed to register user",
+			slog.Any("error", err),
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+>>>>>>> origin/feature/POLKA-94-sessions
 		return
 	}
 
