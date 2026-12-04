@@ -1,6 +1,6 @@
 # Polka API
 
-Документация текущих маршрутов backend. Обновлено: 21 ноября 2026 года.
+Документация текущих маршрутов backend. Обновлено 25 ноября 2026 года.
 
 ## Общие правила
 
@@ -29,6 +29,8 @@ Authorization: Bearer <access_token>
 | Метод | Путь | Назначение | Успешный ответ |
 | --- | --- | --- | --- |
 | POST | /api/auth/register | Регистрация | 201 |
+| POST | /api/auth/email/verify | Подтверждение email кодом | 204 |
+| POST | /api/auth/email/resend | Повторная отправка кода | 204 |
 | POST | /api/auth/login | Вход | 200 |
 | POST | /api/auth/refresh | Обновление токенов | 200 |
 | POST | /api/auth/logout | Выход | 200 |
@@ -46,6 +48,40 @@ Authorization: Bearer <access_token>
 
 ## Авторизация
 
+### Настройка Gmail SMTP
+
+Для отправки кодов Polka использует SMTP. Подойдёт отдельный бесплатный ящик Gmail для небольшого объёма писем. Включи двухэтапную аутентификацию и создай пароль приложения для этого ящика. [Параметры SMTP Gmail](https://support.google.com/mail/answer/7104828) · [Пароли приложений Google](https://support.google.com/accounts/answer/185833) · [Лимиты Gmail](https://support.google.com/mail/answer/22839)
+
+Добавь в файл `.env` в корне проекта данные ящика. Используй один и тот же адрес для `SMTP_USERNAME` и `SMTP_FROM`. Для `EMAIL_VERIFICATION_SECRET` сгенерируй отдельный случайный секрет в PowerShell 7.
+
+```powershell
+[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your-polka-mailbox@gmail.com
+SMTP_PASSWORD=<пароль приложения Gmail>
+SMTP_FROM=your-polka-mailbox@gmail.com
+EMAIL_VERIFICATION_SECRET=<отдельный случайный секрет от 32 байт>
+```
+
+Для существующего тома PostgreSQL примени миграцию из корня проекта после запуска БД. Для нового тома Docker выполнит её при инициализации.
+
+```powershell
+docker compose up -d --wait db
+Get-Content -Raw migrations/000002_email_verification.up.sql | docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+Пересобери сервер. Письмо с кодом отправляется при регистрации через `POST /api/auth/register`.
+
+```powershell
+docker compose up -d --build server
+```
+
+Если все настройки отправителя и `EMAIL_VERIFICATION_SECRET` оставлены пустыми, сервер запускается, а регистрация и подтверждение почты возвращают `503`. Пользователи, созданные до внедрения подтверждения email, могут продолжать входить.
+
 ### `POST /api/auth/register`
 
 Создаёт пользователя. Все четыре поля обязательны; `email` должен иметь корректный формат.
@@ -61,9 +97,56 @@ Authorization: Bearer <access_token>
 }
 ```
 
-Ответ: `201 Created`, без тела. Для получения токенов нужен отдельный вход.
+Ответ `201 Created`.
 
-Ошибки: `400` — неверное тело запроса; `409` — пользователь с таким логином или email уже существует; `500` — внутренняя ошибка.
+```json
+{
+  "verification_id": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+  "email_sent": true
+}
+```
+
+Сохрани `verification_id` и предложи пользователю ввести код из письма. `email_sent: true` означает, что SMTP-сервер принял письмо. При `false` аккаунт уже создан и можно запросить повторную отправку.
+
+- `400 bad request` — неверное тело запроса.
+- `409` — такой логин или email уже занят.
+- `429 registration_rate_limited` — более пяти запросов регистрации с корректным телом за десять минут с одного IP.
+- `503 email_verification_unavailable` — отправка не настроена.
+- `500` — внутренняя ошибка.
+
+Лимит регистрации считается по IP непосредственного подключения. За обратным прокси он будет общим для клиентов, которые приходят с одного IP прокси.
+
+### `POST /api/auth/email/verify`
+
+Передай `verification_id` из регистрации или ответа на вход и шестизначный код строкой, чтобы сохранить начальные нули.
+
+```json
+{
+  "verification_id": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+  "code": "042731"
+}
+```
+
+Ответ `204 No Content`. После подтверждения выполни вход через `POST /api/auth/login`. Код действует 10 минут, его можно использовать один раз. На ввод даётся до пяти попыток на код.
+
+Сервер возвращает `400 invalid_email_verification` при неверном, просроченном или использованном коде, неверном идентификаторе и исчерпании попыток. Невалидный JSON возвращает `400 bad request`. Если подтверждение недоступно, сервер отвечает `503 email_verification_unavailable`. При внутренней ошибке — `500`.
+
+### `POST /api/auth/email/resend`
+
+```json
+{
+  "verification_id": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA"
+}
+```
+
+Ответ `204 No Content`. Новый код заменяет предыдущий. Повторный запрос возможен спустя 60 секунд. За 24 часа предусмотрено до пяти отправок на аккаунт, включая письмо при регистрации.
+
+- `400 bad request` — невалидный JSON.
+- `400 invalid_email_verification` — неверный идентификатор или подтверждение для него недоступно.
+- `429 email_verification_rate_limited` — слишком частая отправка или исчерпан суточный лимит.
+- `502 email_delivery_failed` — ошибка отправки письма.
+- `503 email_verification_unavailable` — отправка не настроена.
+- `500` — внутренняя ошибка.
 
 ### `POST /api/auth/login`
 
@@ -90,7 +173,16 @@ Authorization: Bearer <access_token>
 
 `access_expires_at` и `refresh_expires_at` — время истечения соответствующих токенов в Unix-секундах.
 
-Ошибки: `400` — неверное тело; `401` — неверный логин или пароль; `500` — внутренняя ошибка.
+Если пароль верен, а новый пользователь ещё не подтвердил почту, сервер возвращает `403 Forbidden`.
+
+```json
+{
+  "error": "email_not_verified",
+  "verification_id": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA"
+}
+```
+
+Ошибки: `400` — неверное тело, `401` — неверный логин или пароль, `500` — внутренняя ошибка.
 
 ### `POST /api/auth/refresh`
 
