@@ -15,6 +15,7 @@ import (
 	"github.com/polka/backend/internal/bgg"
 	"github.com/polka/backend/internal/config"
 	"github.com/polka/backend/internal/logger"
+	"github.com/polka/backend/internal/mailer"
 	"github.com/polka/backend/internal/postgres"
 	"github.com/polka/backend/internal/repository"
 	"github.com/polka/backend/internal/service"
@@ -36,6 +37,23 @@ func main() {
 		)
 
 		os.Exit(1)
+	}
+
+	verificationConfig, err := config.NewEmailVerificationConfig(authConfig.JWTSecret)
+	if err != nil {
+		log.ErrorContext(ctx, "could not configure email verification", slog.Any("error", err))
+		os.Exit(1)
+	}
+	var emailSender service.EmailSender
+	var verificationSecret []byte
+	if verificationConfig != nil {
+		sender, err := mailer.NewSMTPSender(verificationConfig.SMTP)
+		if err != nil {
+			log.ErrorContext(ctx, "could not configure SMTP sender", slog.Any("error", err))
+			os.Exit(1)
+		}
+		emailSender = sender
+		verificationSecret = verificationConfig.Secret
 	}
 
 	bggConfig, err := config.NewBggConfig()
@@ -73,7 +91,7 @@ func main() {
 	cachedClient := bgg.NewCachedClient(bggClient, bggConfig.GameCacheTTL)
 	cachedClient.Start(appCtx)
 
-	authService := service.NewAuthService(userRepo, hasher.NewBcryptHasher(), tokenManager)
+	authService := service.NewAuthService(userRepo, hasher.NewBcryptHasher(), tokenManager, emailSender, verificationSecret)
 	gameService := service.NewGameService(gameRepo, cachedClient)
 	collectionService := service.NewCollectionService(collectionRepo, userRepo, gameRepo)
 	sessionService := service.NewSessionService(sessionRepo, gameRepo)

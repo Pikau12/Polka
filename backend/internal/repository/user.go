@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/polka/backend/internal/model"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 type UserRepository struct {
@@ -20,10 +21,13 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 }
 
 func (r *UserRepository) CreateUser(ctx context.Context, user *model.User) error {
-	err := r.db.
-		WithContext(ctx).
-		Create(user).
-		Error
+	return createUser(r.db.WithContext(ctx), user)
+}
+
+func createUser(db *gorm.DB, user *model.User) error {
+	db = db.Session(&gorm.Session{Logger: logger.Discard})
+	db.Config.TranslateError = false
+	err := db.Create(user).Error
 
 	if err == nil {
 		return nil
@@ -31,7 +35,7 @@ func (r *UserRepository) CreateUser(ctx context.Context, user *model.User) error
 
 	var pgErr *pgconn.PgError
 
-	if errors.As(err, &pgErr) {
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		switch pgErr.ConstraintName {
 		case "uq_users_login":
 			return ErrLoginAlreadyExists
