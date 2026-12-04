@@ -222,7 +222,7 @@ func (s *AuthService) issueEmailCode(verification *model.EmailVerification, now 
 
 func (s *AuthService) hashEmailCode(verification *model.EmailVerification, code string) []byte {
 	mac := hmac.New(sha256.New, s.emailSecret)
-	fmt.Fprintf(mac, "%s\x00%s\x00%s", verification.ID, verification.Email, code)
+	_, _ = fmt.Fprintf(mac, "%s\x00%s\x00%s", verification.ID, verification.Email, code)
 	return mac.Sum(nil)
 }
 
