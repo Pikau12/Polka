@@ -19,7 +19,7 @@ type EmailVerificationConfig struct {
 	Secret []byte
 }
 
-func NewEmailVerificationConfig(jwtSecret []byte) (*EmailVerificationConfig, error) {
+func NewEmailVerificationConfig() (*EmailVerificationConfig, error) {
 	cfg := smtpConfigFromEnv()
 	secret := []byte(os.Getenv("EMAIL_VERIFICATION_SECRET"))
 	if cfg.Username == "" && cfg.Password == "" && cfg.From == "" && len(secret) == 0 {

@@ -2,6 +2,7 @@ package mailer
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/tls"
 	"fmt"
 	"mime"
@@ -67,13 +68,17 @@ func (s *SMTPSender) Send(ctx context.Context, recipient, subject, body string) 
 		return fmt.Errorf("set SMTP recipient: %w", err)
 	}
 
+	from := s.from.Address
+	domain := from[strings.LastIndexByte(from, '@')+1:]
+	messageID := fmt.Sprintf("<%s@%s>", rand.Text(), domain)
+
 	data, err := client.Data()
 	if err != nil {
 		return fmt.Errorf("start SMTP message: %w", err)
 	}
 	if _, err := fmt.Fprintf(data,
-		"From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n",
-		s.from.String(), to.String(), mime.BEncoding.Encode("UTF-8", subject), time.Now().UTC().Format(time.RFC1123Z),
+		"From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\n Message-ID: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n",
+		s.from.String(), to.String(), mime.BEncoding.Encode("UTF-8", subject), time.Now().UTC().Format(time.RFC1123Z), messageID,
 	); err != nil {
 		return fmt.Errorf("write SMTP headers: %w", err)
 	}

@@ -50,7 +50,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	verificationConfig, err := config.NewEmailVerificationConfig(authConfig.JWTSecret)
+	verificationConfig, err := config.NewEmailVerificationConfig()
 	if err != nil {
 		log.ErrorContext(ctx, "could not configure email verification", slog.Any("error", err))
 		os.Exit(1)
