@@ -6,10 +6,15 @@ import com.polka.android.data.image.ImageRepository
 import com.polka.android.data.mapper.toEntity
 import com.polka.android.data.model.Game
 import jakarta.inject.Inject
+import com.polka.android.data.image.ImageRepository
+import kotlinx.coroutines.flow.Flow
+
 
 interface GameRepository {
 
     suspend fun getGame(gameId: Long): Game?
+
+    fun observeGame(gameId: Long): Flow<Game?>
     suspend fun getGameByBggId(bggId: Long): Game?
 
     /** Returns an existing game with the same name (ignoring case and surrounding spaces) or null. */
@@ -29,6 +34,10 @@ class DefaultGameRepository @Inject constructor(
     override suspend fun getGame(gameId: Long): Game? {
         val game = gameDao.get(gameId) ?: return null
         return Game(game, imageRepository::toRequest)
+    }
+
+    override fun observeGame(gameId: Long): Flow<Game> {
+        TODO("Not yet implemented")
     }
 
     override suspend fun getGameByBggId(bggId: Long): Game? {

@@ -40,7 +40,12 @@ android {
         shaders = false
     }
 
+
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -126,6 +131,10 @@ dependencies {
 
     // Reorderable for LazyGrid in UI layer
     implementation(libs.reorderable)
+
+    // Image viewer
+    implementation(libs.scale.image.viewer)
+    implementation(libs.scale.sampling.decoder)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 }

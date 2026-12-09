@@ -43,7 +43,7 @@ interface CollectionRepository {
     fun getUserCollection(userId: Long): Flow<List<CollectionItem>>
     fun getUserCollectionOrdered(userId: Long): Flow<List<CollectionItem>>
 
-    /** Adds the game to the end of the current user's collection. Does nothing if it is already there. */
+   /** Adds the game to the end of the current user's collection. Does nothing if it is already there. */
     suspend fun addGameToCollection(gameId: Long)
 
     /** Sets the note (a blank note clears it). Works for games that are not in the collection too. */
@@ -123,7 +123,9 @@ class DefaultCollectionRepository @Inject constructor(
         collectionDao.addToEnd(user.id, gameId)
     }
 
+
     override fun getUserCollection(userId: Long): Flow<List<CollectionItem>> {
+
         TODO("Not implemented yet")
     }
 

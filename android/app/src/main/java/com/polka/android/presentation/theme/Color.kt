@@ -1,5 +1,6 @@
 package com.polka.android.presentation.theme
 
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CheckboxColors
@@ -10,6 +11,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import coil3.compose.AsyncImagePainter
+import com.polka.android.Polka
 
 // ===== Main colors =====
 val Primary = Color(0xFF9B5860)
@@ -34,7 +36,7 @@ val Background = Color(0xFFFFFBFE) // -
 val OnBackground = Color(0xFF1C1B1F) // -
 val Surface = Color(0xFF484D6D) // TIP: tiles and input container background
 val OnSurface = Color(0xFFF5EFF7)  // TIP: text on Surface
-val SurfaceVariant = Color(0xFFECE6F0) // TIP: search bar background
+val SurfaceVariant = Color(0xFFEFE9F4) // TIP: search bar background
 val OnSurfaceVariant = Color(0xFF49454F) // TIP: elements on SurfaceVariant
 
 // ===== Errors =====
@@ -78,11 +80,31 @@ val PolkaSortButton = PolkaOne
 val PolkaOnButton = Color(0xFFF5EFF7)
 val PolkaStar = PolkaFive
 val PolkaLogInButton = PolkaThree
+val PolkaAddButton = PolkaThree
+val PolkaAddSessionButton = PolkaNine
+val PolkaAddToCollectionButton = PolkaThree
+val PolkaEditButton = PolkaEight
 val PolkaSuccessTextColor = PolkaThree
 val PolkaErrorTextColor = PolkaSix
 val PolkaUserRatingStar = PolkaThree
 
 val EmptyColor = Color(0x00FFFFFF)
+
+
+// MainGameInfoBlock
+val PolkaReleaseYearBackground = PolkaOne
+val PolkaPlayerCountBackground = PolkaEleven
+val PolkaTimeRangeBackground = PolkaTwo
+val PolkaAgeRestrictionBackground = PolkaTwelve
+val PolkaWeightBackground = PolkaThree
+val PolkaWeightHard = PolkaSix
+val PolkaWeightLow = OnSurface
+//
+
+// GameRatingBlock
+val PolkaRatingBackground = PolkaEight
+val PolkaRatingLowerBound = PolkaSix
+val PolkaRatingHigherBound = PolkaThree
 
 // Bubble
 val PolkaBubbleName = PolkaSeven
@@ -95,6 +117,43 @@ val PolkaBubblePlayer = PolkaSix
 val PolkaOnBubble = Color(0xFF000000)
 //
 
+val PolkaCardDefaultColors = CardColors(
+    containerColor = Surface,
+    contentColor = OnSurface,
+    disabledContentColor = Surface,
+    disabledContainerColor = OnSurface
+)
+
+val PolkaGameDescriptionBlockColors = PolkaCardDefaultColors
+
+val PolkaMainGameInfoBlockColors = PolkaCardDefaultColors
+
+val PolkaAddToCollectionButtonColors = ButtonColors(
+    containerColor = PolkaAddToCollectionButton,
+    contentColor = PolkaOnButton,
+    disabledContainerColor = PolkaAddToCollectionButton,
+    disabledContentColor = PolkaOnButton
+)
+val PolkaEditButtonColors = ButtonColors(
+    containerColor = PolkaEditButton,
+    contentColor = PolkaOnButton,
+    disabledContainerColor = PolkaEditButton,
+    disabledContentColor = PolkaOnButton
+)
+val PolkaAddSessionButtonColors = ButtonColors(
+    containerColor = PolkaAddSessionButton,
+    contentColor = PolkaOnButton,
+    disabledContainerColor = PolkaAddSessionButton,
+    disabledContentColor = PolkaOnButton
+)
+
+val PolkaAddButtonColors = ButtonColors(
+    containerColor = PolkaAddButton,
+    contentColor = PolkaOnButton,
+    disabledContainerColor = PolkaAddButton,
+    disabledContentColor = PolkaOnButton
+)
+
 @Composable
 fun polkaSearchWithoutBodyColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Surface,
@@ -106,19 +165,8 @@ fun polkaSearchWithoutBodyColors() = OutlinedTextFieldDefaults.colors(
     unfocusedTextColor = OnSurfaceVariant
 )
 
-val PolkaSessionCardColors = CardColors(
-    containerColor = Surface,
-    contentColor = OnSurface,
-    disabledContentColor = Surface,
-    disabledContainerColor = OnSurface
-)
-
-val PolkaGameSearchCardColors = CardColors(
-    containerColor = Surface,
-    contentColor = OnSurface,
-    disabledContentColor = Surface,
-    disabledContainerColor = OnSurface
-)
+val PolkaSessionCardColors = PolkaCardDefaultColors
+val PolkaGameSearchCardColors = PolkaCardDefaultColors
 
 val PolkaLogInButtonColors = ButtonColors (
     containerColor = PolkaLogInButton,

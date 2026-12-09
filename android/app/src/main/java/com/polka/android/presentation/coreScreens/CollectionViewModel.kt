@@ -1,16 +1,22 @@
 package com.polka.android.presentation.coreScreens
 
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.polka.android.data.model.CollectionSortQuery
 import com.polka.android.data.model.isSortQueryEmpty
 import com.polka.android.data.usecase.collection.ObserveCollectionUseCase
+import com.polka.android.data.usecase.collection.UpdateDisplayOrderUseCase
 import com.polka.android.data.usecase.collection.UpdateGameRatingUseCase
 import com.polka.android.data.usecase.collection.UpdateGameStatusUseCase
+import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.model.CollectionItem
+import com.polka.android.presentation.theme.PolkaErrorTextColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,6 +33,11 @@ import kotlinx.coroutines.launch
 data class CollectionState(
     val isLoading: Boolean = false,
     val error: String? = null,
+
+    val isBannerVisible: Boolean = false,
+    val bannerMessage: String? = null,
+    val bannerTextColor: Color? = null,
+
     val isSearchOpen: Boolean = false,
     val isSortMenuOpen: Boolean = false,
     val collection: List<CollectionItem>? = null,
@@ -37,7 +48,6 @@ data class CollectionState(
     val selectedGameId: CollectionItem.Id? = null,
     val isRatingMenuOpen: Boolean = false,
     val isTipVisible: Boolean = false,
-    val tipMessage: String? = null,
     val draftStatus: Set<CollectionItem.Status>? = null,
     val isStatusMenuOpen: Boolean = false,
 )
@@ -45,8 +55,11 @@ data class CollectionState(
 sealed class CollectionScreenEvent {
     object onAddGameClick : CollectionScreenEvent()
     data class onGameTileClick(val gameId: Long) : CollectionScreenEvent()
-    object onLeftSwipe : CollectionScreenEvent()
-    object onRightSwipe : CollectionScreenEvent()
+    data class onItemMoved(
+        val itemToMove: CollectionItem.Id,
+        val aboveItem: CollectionItem.Id?,
+        val belowItem: CollectionItem.Id?
+    ) : CollectionScreenEvent()
 
     // Sort
     object onSortMenuOpen : CollectionScreenEvent()
@@ -62,15 +75,16 @@ sealed class CollectionScreenEvent {
     data class onRatingChange(val rating: Int) : CollectionScreenEvent()
     object onRatingMenuCancel: CollectionScreenEvent()
     object onRatingMenuClose : CollectionScreenEvent()
-    data class onAddSessionClick(val gameId: Long) : CollectionScreenEvent()
-    data class onRatingTipClick(val message: String) : CollectionScreenEvent()
+    object onRatingTipClick: CollectionScreenEvent()
     object onRatingTipClose: CollectionScreenEvent()
+    data class onAddSessionClick(val gameId: Long) : CollectionScreenEvent()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CollectionViewModel @Inject constructor(
     private val observeCollectionUseCase: ObserveCollectionUseCase,
+    private val updateDisplayOrderUseCase: UpdateDisplayOrderUseCase,
     private val updateGameRatingUseCase: UpdateGameRatingUseCase,
     private val updateGameStatusUseCase: UpdateGameStatusUseCase,
 ) : ViewModel() {
@@ -104,9 +118,11 @@ class CollectionViewModel @Inject constructor(
         when (event) {
             is CollectionScreenEvent.onAddGameClick -> handleOnAddGameClick()
             is CollectionScreenEvent.onGameTileClick -> handleOnGameTileClick(event.gameId)
-
-            is CollectionScreenEvent.onLeftSwipe -> handleOnLeftSwipe()
-            is CollectionScreenEvent.onRightSwipe -> handleOnRightSwipe()
+            is CollectionScreenEvent.onItemMoved -> handleOnItemMoved(
+                event.itemToMove,
+                event.aboveItem,
+                event.belowItem
+            )
 
             is CollectionScreenEvent.onSortMenuOpen -> handleOnSortMenuOpen()
             is CollectionScreenEvent.onDraftSortChanged -> handleOnDraftSortChanged(event.query)
@@ -123,8 +139,43 @@ class CollectionViewModel @Inject constructor(
             is CollectionScreenEvent.onRatingMenuCancel -> handleOnRatingMenuCancel()
             is CollectionScreenEvent.onRatingMenuOpen -> handleOnRatingMenuOpen(event.id)
             is CollectionScreenEvent.onRatingMenuClose -> handleOnRatingMenuClose()
-            is CollectionScreenEvent.onRatingTipClick -> handleOnRatingTipClick(event.message)
+            is CollectionScreenEvent.onRatingTipClick -> handleOnRatingTipClick()
             is CollectionScreenEvent.onRatingTipClose -> handleOnRatingTipClose()
+        }
+    }
+
+    private var bannerJob: Job? = null
+
+    private fun showErrorBanner(message: String) {
+        bannerJob?.cancel()
+
+        _state.update { it.copy(
+            isBannerVisible = true,
+            bannerMessage = message,
+            bannerTextColor = PolkaErrorTextColor
+        ) }
+
+        bannerJob = viewModelScope.launch {
+            delay(UiConstants.BANNER_DURATION)
+            _state.update { it.copy(
+                isBannerVisible = false,
+                bannerMessage = null,
+                bannerTextColor = null
+            ) }
+        }
+    }
+
+    private fun handleOnItemMoved(
+        itemToMove: CollectionItem.Id,
+        aboveItem: CollectionItem.Id?,
+        belowItem: CollectionItem.Id?
+    ){
+        viewModelScope.launch {
+            try {
+                updateDisplayOrderUseCase(itemToMove, aboveItem, belowItem)
+            } catch (e: Exception){
+                showErrorBanner(e.message ?: "Failed to move item")
+            }
         }
     }
 
@@ -198,25 +249,25 @@ class CollectionViewModel @Inject constructor(
             isStatusMenuOpen = false,
         ) }
 
-        viewModelScope.launch {
-            updateGameStatusUseCase(
-                id!!,
-                currentStatus!!
-            )
+        if (id != null && currentStatus != null) {
+            viewModelScope.launch {
+                updateGameStatusUseCase(
+                    id,
+                    currentStatus
+                )
+            }
         }
     }
 
-    private fun handleOnRatingTipClick(message: String){
+    private fun handleOnRatingTipClick(){
         _state.update { it.copy(
-            isTipVisible = true,
-            tipMessage = message,
+            isTipVisible = true
         ) }
     }
 
     private fun handleOnRatingTipClose(){
         _state.update { it.copy(
-            isTipVisible = false,
-            tipMessage = null,
+            isTipVisible = false
         ) }
     }
 
@@ -229,18 +280,6 @@ class CollectionViewModel @Inject constructor(
     private fun handleOnGameTileClick(gameId: Long) {
         viewModelScope.launch {
             _collectionScreenEvent.emit(CollectionScreenEvent.onGameTileClick(gameId))
-        }
-    }
-
-    private fun handleOnLeftSwipe() {
-        viewModelScope.launch {
-            _collectionScreenEvent.emit(CollectionScreenEvent.onLeftSwipe)
-        }
-    }
-
-    private fun handleOnRightSwipe() {
-        viewModelScope.launch {
-            _collectionScreenEvent.emit(CollectionScreenEvent.onRightSwipe)
         }
     }
 
@@ -316,8 +355,10 @@ class CollectionViewModel @Inject constructor(
             selectedGameId = null
         ) }
 
-        viewModelScope.launch {
-            updateGameRatingUseCase(selectedGameId!!, rating)
+        if (selectedGameId != null) {
+            viewModelScope.launch {
+                updateGameRatingUseCase(selectedGameId, rating)
+            }
         }
     }
 }

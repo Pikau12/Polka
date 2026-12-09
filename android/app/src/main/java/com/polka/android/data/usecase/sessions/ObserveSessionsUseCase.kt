@@ -59,7 +59,7 @@ class SessionMapper @Inject constructor(
         return SessionSummary(
             sessionId = session.id,
             gameName = game.name,
-            gameImage = game.gameImage?.let(imageRepository::toRequest),
+            gameImage = game.gameImage?.let { imageRepository.toRequest(it) },
             date = session.startedAt.toLocalDate().toUiString(),
             duration = session.finishedAt?.let { formatDuration(it - session.startedAt) },
             place = session.place,
