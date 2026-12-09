@@ -113,6 +113,7 @@ val PolkaBubbleDuration = PolkaEleven
 val PolkaBubblePlace = PolkaOne
 val PolkaBubbleWinner = PolkaThree
 val PolkaBubblePlayer = PolkaSix
+val PolkaBubblePendingPlayer = Color(0xFFB5B8B1)
 
 val PolkaOnBubble = Color(0xFF000000)
 //

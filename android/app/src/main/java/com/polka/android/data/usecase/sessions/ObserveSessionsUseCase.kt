@@ -64,11 +64,14 @@ class SessionMapper @Inject constructor(
             duration = session.finishedAt?.let { formatDuration(it - session.startedAt) },
             place = session.place,
             players = participantNames.values.toList(),
-            winners = participantNames.entries.associate { (participant, name) ->
-                name to participant.isWinner
-            },
             playersStatus = participantNames.entries.associate { (participant, name) ->
-                name to participant.status
+                name to if (participant.status == SessionParticipant.Status.ACCEPTED) {
+                    if (participant.isWinner) SessionSummary.Status.WINNER
+                    else SessionSummary.Status.NOT_WINNER
+                }
+                else {
+                    SessionSummary.Status.OTHER
+                }
             },
         )
     }

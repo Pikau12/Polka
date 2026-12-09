@@ -112,14 +112,18 @@ fun SessionsLayout(
                     )
                 if (item.place != null)
                     elements.add(Pair(item.place, BubbleType.PLACE))
-                if (item.winners != null && item.players != null) {
+                if (item.players != null && item.playersStatus != null) {
                     for (player in item.players) {
-                        if (item.winners[player] == true)
+                        if (item.playersStatus[player] == SessionSummary.Status.WINNER)
                             elements.add(Pair(player, BubbleType.WINNER))
                     }
                     for (player in item.players) {
-                        if (item.winners[player] == false)
+                        if (item.playersStatus[player] == SessionSummary.Status.NOT_WINNER)
                             elements.add(Pair(player, BubbleType.PLAYER))
+                    }
+                    for (player in item.players) {
+                        if (item.playersStatus[player] == SessionSummary.Status.OTHER)
+                            elements.add(Pair(player, BubbleType.PENDING_PLAYER))
                     }
                 }
 
@@ -174,6 +178,10 @@ fun SessionsLayout(
 @Preview(showBackground = true, widthDp = 400, heightDp = 800)
 @Composable
 fun SessionsLayoutPreview() {
+    val winner = SessionSummary.Status.WINNER
+    val notWinner = SessionSummary.Status.NOT_WINNER
+    val other = SessionSummary.Status.OTHER
+
     PolkaTheme {
         val mockSessions = listOf(
             SessionSummary(
@@ -184,14 +192,14 @@ fun SessionsLayoutPreview() {
                 duration = "2 h",
                 place = "Home",
                 players = listOf("Phil", "Joseph", "April", "Harmon", "Billy", "Mr Bones", "Kurash Bambei"),
-                winners = mapOf(
-                    "Phil" to true,
-                    "Joseph" to false,
-                    "April" to false,
-                    "Harmon" to false,
-                    "Billy" to false,
-                    "Mr Bones" to false,
-                    "Kurash Bambei" to false
+                playersStatus = mapOf(
+                    "Phil" to winner,
+                    "Joseph" to notWinner,
+                    "April" to notWinner,
+                    "Harmon" to notWinner,
+                    "Billy" to notWinner,
+                    "Mr Bones" to notWinner,
+                    "Kurash Bambei" to notWinner
                 )
             ),
             SessionSummary(
@@ -201,8 +209,12 @@ fun SessionsLayoutPreview() {
                 date = "02.09.26",
                 duration = "1.5 h",
                 place = "Cafe",
-                players = listOf("Player1", "Player2"),
-                winners = mapOf("Player1" to true, "Player2" to false)
+                players = listOf("Player1", "Player2", "Player3"),
+                playersStatus = mapOf(
+                    "Player1" to winner,
+                    "Player2" to notWinner,
+                    "Player3" to other,
+                )
             ),
             SessionSummary(
                 sessionId = 3L,
@@ -212,7 +224,7 @@ fun SessionsLayoutPreview() {
                 duration = null,
                 place = null,
                 players = null,
-                winners = null
+                playersStatus = null
             )
         )
 

@@ -19,13 +19,13 @@ import kotlinx.coroutines.flow.map
 import com.polka.android.utils.playerCountListToString
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class GetGameByIdUseCase @Inject constructor(
+class ObserveGameUseCase @Inject constructor(
     private val authRepository: AuthRepository,
     private val gameRepository: GameRepository,
     private val collectionRepository: CollectionRepository,
     private val mapper: GameAndCollectionItemMapper
 ) {
-    operator fun invoke(gameId: Long): Flow<Game?> {
+    suspend operator fun invoke(gameId: Long): Flow<Game?> {
         val userId = authRepository.getCurrentUser().id
         val id = com.polka.android.data.model.CollectionItem.Id(userId, gameId)
 
@@ -34,7 +34,7 @@ class GetGameByIdUseCase @Inject constructor(
                 if (game == null) {
                     flowOf(null)
                 } else {
-                    collectionRepository.getUserCollectionItem(id)
+                    collectionRepository.observeUserCollectionItem(id)
                         .map { collectionItem ->
                             mapper.map(game, collectionItem)
                         }

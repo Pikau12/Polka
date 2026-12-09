@@ -43,6 +43,7 @@ import com.polka.android.presentation.theme.ManropeFontFamily
 import com.polka.android.presentation.theme.PolkaBubbleDate
 import com.polka.android.presentation.theme.PolkaBubbleDuration
 import com.polka.android.presentation.theme.PolkaBubbleName
+import com.polka.android.presentation.theme.PolkaBubblePendingPlayer
 import com.polka.android.presentation.theme.PolkaBubblePlace
 import com.polka.android.presentation.theme.PolkaBubblePlayer
 import com.polka.android.presentation.theme.PolkaBubbleWinner
@@ -50,7 +51,7 @@ import com.polka.android.presentation.theme.PolkaOnBubble
 import com.polka.android.presentation.theme.PolkaSessionCardColors
 
 enum class BubbleType {
-    NAME, DATE, DURATION, PLACE, WINNER, PLAYER
+    NAME, DATE, DURATION, PLACE, WINNER, PLAYER, PENDING_PLAYER
 }
 
 @Composable
@@ -108,6 +109,7 @@ fun TextBubble(
         BubbleType.PLACE -> PolkaBubblePlace to FontWeight.Medium
         BubbleType.WINNER -> PolkaBubbleWinner to FontWeight.Medium
         BubbleType.PLAYER -> PolkaBubblePlayer to FontWeight.Medium
+        BubbleType.PENDING_PLAYER -> PolkaBubblePendingPlayer to FontWeight.Medium
     }
 
     if (type != BubbleType.WINNER) {

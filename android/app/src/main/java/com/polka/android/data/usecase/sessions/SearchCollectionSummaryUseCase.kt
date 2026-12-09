@@ -16,7 +16,7 @@ class SearchCollectionSummaryUseCase @Inject constructor(
     private val authRepository: AuthRepository,
     private val mapper: CollectionItemSummaryMapper
 ) {
-    operator fun invoke(query: String) : Flow<List<CollectionItemSummary>> {
+    suspend operator fun invoke(query: String) : Flow<List<CollectionItemSummary>> {
         return searchRepository.searchGamesInCollection(authRepository.getCurrentUser().id, query)
             .map { items ->
                 items.map { collectionItem ->
