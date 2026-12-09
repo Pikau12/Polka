@@ -8,4 +8,8 @@ var (
 	ErrInvalidRefreshToken = errors.New("invalid refresh token")
 
 	ErrCollectionItemAlreadyExists = errors.New("collection item already exists")
+	ErrCollectionItemNotFound      = errors.New("collection item not found")
+	ErrInvalidCollectionItem       = errors.New("invalid collection item")
+	ErrGameNotFound                = errors.New("game not found")
+	ErrUserNotFound                = errors.New("user not found")
 )

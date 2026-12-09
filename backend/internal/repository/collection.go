@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/lib/pq"
+	"github.com/polka/backend/internal/domain"
 	"github.com/polka/backend/internal/model"
 	"gorm.io/gorm"
 )
@@ -17,11 +19,17 @@ func NewCollectionRepository(db *gorm.DB) *CollectionRepository {
 	return &CollectionRepository{db: db}
 }
 
-func (r *CollectionRepository) CreateCollectionItem(ctx context.Context, item *model.CollectionItem) error {
+func (r *CollectionRepository) CreateCollectionItem(ctx context.Context, item *domain.CollectionItem) error {
+	dbItem := &model.CollectionItem{
+		GameID:  item.GameID,
+		OwnerID: item.OwnerID,
+		Status:  pq.StringArray{},
+	}
+
 	if err := r.db.
 		WithContext(ctx).
 		Table("collection_items").
-		Create(item).
+		Create(dbItem).
 		Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return ErrCollectionItemAlreadyExists
@@ -37,16 +45,11 @@ func (r *CollectionRepository) DeleteCollectionItem(ctx context.Context, gameID 
 	tx := r.db.
 		WithContext(ctx).
 		Table("collection_items").
-		Where("game_id = ?", gameID).
-		Where("owner_id = ?", userID).
+		Where("game_id = ? AND owner_id = ?", gameID, userID).
 		Delete(&model.CollectionItem{})
 
 	if tx.Error != nil {
 		return fmt.Errorf("remove game from collection %w", tx.Error)
-	}
-
-	if tx.RowsAffected == 0 {
-		return ErrGameNotFound
 	}
 
 	return nil
@@ -68,4 +71,45 @@ func (r *CollectionRepository) GetCollection(ctx context.Context, userID int64) 
 	}
 
 	return games, nil
+}
+
+func (r *CollectionRepository) UpdateCollectionItem(ctx context.Context, item *domain.CollectionItem) error {
+	updates := make(map[string]any, 3)
+
+	if item.Note.Set {
+		updates["note"] = item.Note.Value
+	}
+
+	if item.Status.Set {
+		values := make(pq.StringArray, len(*item.Status.Value))
+		for i, v := range *item.Status.Value {
+			values[i] = string(v)
+		}
+
+		updates["status"] = values
+	}
+
+	if item.Rating.Set {
+		updates["rating"] = item.Rating.Value
+	}
+
+	if len(updates) == 0 {
+		return nil
+	}
+
+	res := r.db.
+		WithContext(ctx).
+		Model(&model.CollectionItem{}).
+		Where("owner_id = ? AND game_id = ?", item.OwnerID, item.GameID).
+		Updates(updates)
+
+	if res.Error != nil {
+		return fmt.Errorf("update collection item %w", res.Error)
+	}
+
+	if res.RowsAffected == 0 {
+		return ErrCollectionItemNotFound
+	}
+
+	return nil
 }

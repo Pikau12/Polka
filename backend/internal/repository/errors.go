@@ -11,4 +11,5 @@ var (
 	ErrGameNotFound = errors.New("game not found")
 
 	ErrCollectionItemAlreadyExists = errors.New("collection item already exists")
+	ErrCollectionItemNotFound      = errors.New("collection item not found")
 )
