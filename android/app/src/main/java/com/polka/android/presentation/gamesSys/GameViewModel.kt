@@ -1,6 +1,7 @@
 package com.polka.android.presentation.gamesSys
 
 import android.net.Uri
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,10 +9,14 @@ import com.polka.android.data.usecase.collection.UpdateGameRatingUseCase
 import com.polka.android.data.usecase.game.AddGameImagesUseCase
 import com.polka.android.data.usecase.game.GetGameByIdUseCase
 import com.polka.android.data.usecase.user.GetCurrentUserIdUseCase
+import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.model.CollectionItem
 import com.polka.android.presentation.model.Game
+import com.polka.android.presentation.theme.PolkaErrorTextColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,6 +31,10 @@ data class GameState(
 
     val selectedPhotoIndex: Int? = null,
     val isSavingImages: Boolean = false,
+
+    val isBannerVisible: Boolean = false,
+    val bannerMessage: String? = null,
+    val bannerTextColor: Color? = null,
 
     val draftRating: Int? = null,
     val isRatingMenuOpen: Boolean = false,
@@ -70,12 +79,18 @@ class GameViewModel @Inject constructor(
     private val _gameScreenEvent = MutableSharedFlow<GameScreenEvent>()
     val gameScreenEvent: SharedFlow<GameScreenEvent> = _gameScreenEvent.asSharedFlow()
 
+    private var bannerJob: Job? = null
+
     init {
         viewModelScope.launch {
-            getGameByIdUseCase(gameId)
-                .collect { game ->
-                    _state.update { it.copy(game = game) }
-                }
+            try {
+                getGameByIdUseCase(gameId)
+                    .collect { game ->
+                        _state.update { it.copy(game = game) }
+                    }
+            } catch (e: Exception) {
+                showErrorBanner(e.message ?: "Failed to load game")
+            }
         }
     }
 
@@ -100,6 +115,29 @@ class GameViewModel @Inject constructor(
         }
     }
 
+    private fun showErrorBanner(message: String) {
+        bannerJob?.cancel()
+
+        _state.update {
+            it.copy(
+                isBannerVisible = true,
+                bannerMessage = message,
+                bannerTextColor = PolkaErrorTextColor
+            )
+        }
+
+        bannerJob = viewModelScope.launch {
+            delay(UiConstants.BANNER_DURATION)
+            _state.update {
+                it.copy(
+                    isBannerVisible = false,
+                    bannerMessage = null,
+                    bannerTextColor = null
+                )
+            }
+        }
+    }
+
     private fun handleOnAddGameToCollectionClick() {
         TODO()
     }
@@ -117,7 +155,7 @@ class GameViewModel @Inject constructor(
             try {
                 addGameImagesUseCase(gameId, uris)
             } catch (e: Exception) {
-                // TODO
+                showErrorBanner(e.message ?: "Failed to save images")
             } finally {
                 _state.update { it.copy(isSavingImages = false) }
             }
@@ -126,7 +164,11 @@ class GameViewModel @Inject constructor(
 
     private fun handleOnEditClick() {
         viewModelScope.launch {
-            _gameScreenEvent.emit(GameScreenEvent.onEditClick)
+            try {
+                _gameScreenEvent.emit(GameScreenEvent.onEditClick)
+            } catch (e: Exception) {
+                showErrorBanner(e.message ?: "Failed to open edit screen")
+            }
         }
     }
 
@@ -188,10 +230,14 @@ class GameViewModel @Inject constructor(
 
         if (gameId != null) {
             viewModelScope.launch {
-                updateGameRatingUseCase(
-                    CollectionItem.Id(getCurrentUserIdUseCase(), gameId),
-                    rating
-                )
+                try {
+                    updateGameRatingUseCase(
+                        CollectionItem.Id(getCurrentUserIdUseCase(), gameId),
+                        rating
+                    )
+                } catch (e: Exception) {
+                    showErrorBanner(e.message ?: "Failed to update rating")
+                }
             }
         }
     }
