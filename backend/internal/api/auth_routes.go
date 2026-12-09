@@ -9,6 +9,8 @@ func registerAuthRoutes(authHandler *handler.AuthHandler, parentRouter *gin.Rout
 	auth := parentRouter.Group("/auth")
 	{
 		auth.POST("/register", authHandler.Register)
+		auth.POST("/email/verify", authHandler.VerifyEmail)
+		auth.POST("/email/resend", authHandler.ResendEmail)
 		auth.POST("/login", authHandler.Login)
 		auth.POST("/refresh", authHandler.Refresh)
 		auth.POST("/logout", authHandler.Logout)

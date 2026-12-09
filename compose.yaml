@@ -8,7 +8,8 @@ services:
       POSTGRES_DB: ${DB_NAME}
     volumes:
       - db_data:/var/lib/postgresql
-      - ./migrations:/docker-entrypoint-initdb.d
+      - ./migrations/000001_init.up.sql:/docker-entrypoint-initdb.d/000001_init.up.sql:ro
+      - ./migrations/000002_email_verification.up.sql:/docker-entrypoint-initdb.d/000002_email_verification.up.sql:ro
     ports:
       - "5433:5432"
     healthcheck:
@@ -39,6 +40,17 @@ services:
       JWT_AUDIENCE: ${JWT_AUDIENCE}
       BGG_BASE_URL: ${BGG_BASE_URL}
       BGG_TOKEN: ${BGG_TOKEN}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      EMAIL_VERIFICATION_SECRET: ${EMAIL_VERIFICATION_SECRET:-}
+      GARAGE_BUCKET: ${GARAGE_BUCKET}
+      GARAGE_ENDPOINT: ${GARAGE_ENDPOINT}
+      GARAGE_REGION: ${GARAGE_REGION}
+      GARAGE_ACCESS_KEY: ${GARAGE_ACCESS_KEY}
+      GARAGE_SECRET_KEY: ${GARAGE_SECRET_KEY}
     ports:
       - "8080:8080"
   garage:
@@ -52,7 +64,6 @@ services:
 
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
-
       GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_ACCESS_KEY}
       GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_SECRET_KEY}
       GARAGE_DEFAULT_BUCKET: ${GARAGE_BUCKET}

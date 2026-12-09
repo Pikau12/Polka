@@ -34,7 +34,7 @@ func (c *Client) Search(ctx context.Context, name string) ([]domain.BggGameSearc
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("search result: %s", resp.Status)
@@ -49,17 +49,20 @@ func (c *Client) Search(ctx context.Context, name string) ([]domain.BggGameSearc
 	games := make([]domain.BggGameSearch, 0, len(searchResponse.Items))
 
 	for _, item := range searchResponse.Items {
-		game := domain.BggGameSearch{}
+		game := domain.BggGameSearch{
+			BggID: item.ID,
+			Name:  item.Name.Value,
+		}
 
 		if item.ID <= 0 {
 			continue
 		}
 
-		if item.Name.Value == ""{
+		if item.Name.Value == "" {
 			continue
 		}
 
-		if item.YearPublished.Value != "" {
+		if item.YearPublished != nil && item.YearPublished.Value != "" {
 			yearPublished, err := strconv.ParseInt(item.YearPublished.Value, 10, 32)
 			if err != nil {
 				return nil, fmt.Errorf("parse year published: %w", err)
