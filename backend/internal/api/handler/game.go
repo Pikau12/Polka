@@ -21,8 +21,8 @@ type GameHandler struct {
 
 type GameService interface {
 	SearchGames(ctx context.Context, request dto.SearchGameRequest) ([]domain.GameSearchInfo, int32, bool, error)
-	CreateGame(ctx context.Context, name string) (*service.CreateGameResult, error)
-	GetGame(ctx context.Context, request dto.GetGamesRequest) ([]service.GetGameResult, error)
+	CreateGame(ctx context.Context, name string) (*domain.Game, error)
+	GetGame(ctx context.Context, serverID *int64, bggId *int64) (*domain.Game, error)
 }
 
 type ImageService interface {
@@ -75,54 +75,40 @@ func (h *GameHandler) CreateGame(c *gin.Context) {
 	game, err := h.gameService.CreateGame(c.Request.Context(), request.Name)
 	if err != nil {
 		h.log.ErrorContext(c.Request.Context(), "create game", slog.Any("error", err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 
-	response := dto.CreateGameResponse{
-		GameID: game.GameID,
-		Name:   game.Name,
-	}
-
-	c.JSON(http.StatusOK, response)
+	c.JSON(http.StatusOK, dto.CreateGameResponse{GameID: game.ServerID, Name: game.Name})
 }
 
 func (h *GameHandler) GetGame(c *gin.Context) {
-	request := dto.GetGamesRequest{}
-
-	if err := c.ShouldBindJSON(&request); err != nil {
+	var query dto.GetGameQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	games, err := h.gameService.GetGame(c.Request.Context(), request)
-	if err != nil {
-		h.log.ErrorContext(c.Request.Context(), "get game", slog.Any("error", err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+	if query.BggID == nil && query.ServerID == nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "bgg_id or server_id is required"})
 		return
 	}
 
-	response := dto.GetGamesResponse{Games: make([]dto.GetGameResponse, 0, len(games))}
-
-	for _, game := range games {
-		response.Games = append(response.Games, dto.GetGameResponse{
-			ServerID:              game.ServerID,
-			BggID:                 game.BggID,
-			Name:                  game.Name,
-			Description:           game.Description,
-			YearPublished:         game.YearPublished,
-			BggRating:             game.BggRating,
-			PolkaRating:           game.PolkaRating,
-			BestCountPlayers:      game.BestCountPlayers,
-			AvailableCountPlayers: game.AvailableCountPlayers,
-			MinPlayTimeMinutes:    game.MinPlayTimeMinutes,
-			MaxPlayTimeMinutes:    game.MaxPlayTimeMinutes,
-			MinAge:                game.MinAge,
-			Weight:                game.Weight,
-		})
+	game, err := h.gameService.GetGame(c.Request.Context(), query.ServerID, query.BggID)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrInvalidGameLookup):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		case errors.Is(err, service.ErrGameNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		default:
+			h.log.ErrorContext(c.Request.Context(), "get game", slog.Any("error", err))
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		}
+		return
 	}
 
-	c.JSON(http.StatusOK, response)
+	c.JSON(http.StatusOK, domainToGameResponse(*game))
 }
 
 func (h *GameHandler) UploadImage(c *gin.Context) {
@@ -262,4 +248,22 @@ func (h *GameHandler) GetImages(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response)
+}
+
+func domainToGameResponse(game domain.Game) dto.GameResponse {
+	return dto.GameResponse{
+		ServerID:              game.ServerID,
+		BggID:                 game.BggID,
+		Name:                  game.Name,
+		Description:           game.Description,
+		YearPublished:         game.YearPublished,
+		BggRating:             game.BggRating,
+		PolkaRating:           game.PolkaRating,
+		BestCountPlayers:      game.BestCountPlayers,
+		AvailableCountPlayers: game.AvailableCountPlayers,
+		MinPlayTimeMinutes:    game.MinPlayTimeMinutes,
+		MaxPlayTimeMinutes:    game.MaxPlayTimeMinutes,
+		MinAge:                game.MinAge,
+		Weight:                game.Weight,
+	}
 }

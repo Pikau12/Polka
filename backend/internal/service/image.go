@@ -13,9 +13,9 @@ import (
 )
 
 type ImageService struct {
-	imageRepository GameImageRepository
-	userRepository  UserImageRepository
-	gameRepository  gameRepository
+	imageRepository gameImageRepository
+	userRepository  userReader
+	gameRepository  gameReader
 	storage         Garage
 }
 
@@ -31,7 +31,7 @@ type ImageContent struct {
 	ContentLength int64
 }
 
-type GameImageRepository interface {
+type gameImageRepository interface {
 	CreateForGame(ctx context.Context, gameID int64, image *domain.Image) (*domain.Image, error)
 	RemoveFromGame(ctx context.Context, gameID, imageID int64) error
 	CreateForUser(ctx context.Context, userID int64, image *domain.Image) (*domain.Image, error)
@@ -50,11 +50,15 @@ type Garage interface {
 	Delete(ctx context.Context, key string) error
 }
 
-type UserImageRepository interface {
+type userReader interface {
 	GetByID(ctx context.Context, id int64) (*model.User, error)
 }
 
-func NewImageService(imageRepo GameImageRepository, userRepo userRepository, gameRepo GameRepository, storage Garage) *ImageService {
+type gameReader interface {
+	GetGameByID(ctx context.Context, id int64) (*domain.Game, error)
+}
+
+func NewImageService(imageRepo gameImageRepository, userRepo userReader, gameRepo gameReader, storage Garage) *ImageService {
 	return &ImageService{imageRepository: imageRepo, userRepository: userRepo, gameRepository: gameRepo, storage: storage}
 }
 

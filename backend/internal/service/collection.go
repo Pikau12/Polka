@@ -13,8 +13,8 @@ import (
 
 type CollectionService struct {
 	collectionRepository collectionRepository
-	userRepository       userRepository
-	gameRepository       gameRepository
+	userRepository       userReader
+	gameRepository       gameReader
 }
 
 type CreateCollectionItemResult struct {
@@ -27,18 +27,7 @@ type collectionRepository interface {
 	UpdateCollectionItem(ctx context.Context, item *domain.CollectionItem) error
 }
 
-type userRepository interface {
-	GetByID(ctx context.Context, id int64) (*model.User, error)
-}
-
-type gameRepository interface {
-	GetGameByID(ctx context.Context, gameID int64) (*model.Game, error)
-}
-
-type AddGameToCollectionResult struct {
-}
-
-func NewCollectionService(collectionRepository collectionRepository, userRepo userRepository, gameRepository gameRepository) *CollectionService {
+func NewCollectionService(collectionRepository collectionRepository, userRepo userReader, gameRepository gameReader) *CollectionService {
 	return &CollectionService{collectionRepository: collectionRepository, userRepository: userRepo, gameRepository: gameRepository}
 }
 

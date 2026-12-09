@@ -2,47 +2,27 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 
-	"github.com/lib/pq"
 	"github.com/polka/backend/internal/api/dto"
 	"github.com/polka/backend/internal/domain"
-	"github.com/polka/backend/internal/model"
+	"github.com/polka/backend/internal/repository"
 )
 
-type CreateGameResult struct {
-	GameID int64
-	Name   string
-}
-
-type GetGameResult struct {
-	ServerID              int64
-	BggID                 *int64
-	Name                  string
-	Description           *string
-	YearPublished         int32
-	BggRating             *float64
-	PolkaRating           *float64
-	BestCountPlayers      []int32
-	AvailableCountPlayers []int32
-	MinPlayTimeMinutes    *int32
-	MaxPlayTimeMinutes    *int32
-	MinAge                *int32
-	Weight                *float64
-}
-
 type GameService struct {
-	gameRepository GameRepository
+	gameRepository gameRepository
 	bggClient      GameClient
 }
 
-type GameRepository interface {
+type gameRepository interface {
 	GetGameByFilter(c context.Context, gameFilter *domain.GameFilter) ([]domain.GameSearchInfo, error)
 	FindGamesByBggID(ctx context.Context, ids []int64) ([]int64, error)
 	CountGamesByFilter(ctx context.Context, filter *domain.GameFilter) (int64, error)
-	CreateGame(ctx context.Context, game model.Game) (*model.Game, error)
-	GetGameByID(ctx context.Context, gameID int64) (*model.Game, error)
+	CreateGame(ctx context.Context, game *domain.Game) (*domain.Game, error)
+	GetGameByID(ctx context.Context, gameID int64) (*domain.Game, error)
+	GetGameByBggID(ctx context.Context, bggID int64) (*domain.Game, error)
 }
 
 type GameClient interface {
@@ -50,7 +30,7 @@ type GameClient interface {
 	Thing(ctx context.Context, bggIDs []int64) ([]domain.BggGameThing, error)
 }
 
-func NewGameService(gameRepository GameRepository, bggClient GameClient) *GameService {
+func NewGameService(gameRepository gameRepository, bggClient GameClient) *GameService {
 	return &GameService{gameRepository: gameRepository, bggClient: bggClient}
 }
 
@@ -91,154 +71,62 @@ func (s *GameService) SearchGames(ctx context.Context, request dto.SearchGameReq
 	return games, nextOffset + int32(len(bggGames)), hasNext, nil
 }
 
-func (s *GameService) GetGame(ctx context.Context, request dto.GetGamesRequest) ([]GetGameResult, error) {
-	if len(request.IDs) == 0 {
-		return nil, fmt.Errorf("no IDs provided")
+func (s *GameService) GetGame(ctx context.Context, serverID *int64, bggID *int64) (*domain.Game, error) {
+	if serverID == nil && bggID == nil {
+		return nil, fmt.Errorf("%w: server_id or bgg_id is required", ErrInvalidGameLookup)
 	}
 
-	toResult := func(game *model.Game) GetGameResult {
-		var yearPublished int32
-
-		if game.YearPublished != nil {
-			yearPublished = *game.YearPublished
+	if serverID != nil {
+		game, err := s.gameRepository.GetGameByID(ctx, *serverID)
+		if err == nil {
+			if bggID != nil && (game.BggID == nil || *game.BggID != *bggID) {
+				return nil, fmt.Errorf("%w: server_id and bgg_id refer to different games", ErrInvalidGameLookup)
+			}
+			return game, nil
 		}
-
-		return GetGameResult{
-			ServerID:              game.ID,
-			BggID:                 game.BggID,
-			Name:                  game.Name,
-			Description:           game.Description,
-			YearPublished:         yearPublished,
-			BggRating:             game.BggRating,
-			PolkaRating:           game.PolkaRating,
-			BestCountPlayers:      game.BestCountPlayers,
-			AvailableCountPlayers: game.AvailableCountPlayers,
-			MinPlayTimeMinutes:    game.MinPlayTimeMinutes,
-			MaxPlayTimeMinutes:    game.MaxPlayTimeMinutes,
-			MinAge:                game.MinAge,
-			Weight:                game.Weight,
+		if !errors.Is(err, repository.ErrGameNotFound) {
+			return nil, fmt.Errorf("get game by server id: %w", err)
 		}
 	}
-
-	localGames := make(map[int64]GetGameResult)
-
-	bggGames := make(map[int64]GetGameResult)
-
-	bggIDs := make([]int64, 0, len(request.IDs))
-
-	seenBggIDs := make(map[int64]struct{})
-
-	for _, gameInfo := range request.IDs {
-		if gameInfo.ServerID != 0 && gameInfo.BggID != 0 {
-			return nil, fmt.Errorf("game must contain either server_id or bgg_id, not both")
-		}
-
-		if gameInfo.ServerID == 0 && gameInfo.BggID == 0 {
-			return nil, fmt.Errorf("game must contain server_id or bgg_id")
-		}
-
-		if gameInfo.ServerID != 0 {
-			if _, exists := localGames[gameInfo.ServerID]; exists {
-				continue
-			}
-
-			game, err := s.gameRepository.GetGameByID(ctx, gameInfo.ServerID)
-			if err != nil {
-				return nil, fmt.Errorf("get local game %d: %w", gameInfo.ServerID, err)
-			}
-
-			localGames[gameInfo.ServerID] = toResult(game)
-
-			continue
-		}
-
-		if _, exists := seenBggIDs[gameInfo.BggID]; exists {
-			continue
-		}
-
-		seenBggIDs[gameInfo.BggID] = struct{}{}
-		bggIDs = append(bggIDs, gameInfo.BggID)
+	if bggID == nil {
+		return nil, ErrGameNotFound
 	}
 
-	if len(bggIDs) > 0 {
-		things, err := s.bggClient.Thing(ctx, bggIDs)
-		if err != nil {
-			return nil, fmt.Errorf("get games from bgg: %w", err)
-		}
-
-		for _, game := range things {
-			availableCountPlayers := make([]int32, 0)
-
-			if game.MinPlayers > 0 && game.MaxPlayers >= game.MinPlayers {
-				availableCountPlayers = make([]int32, 0, game.MaxPlayers-game.MinPlayers+1)
-
-				for players := game.MinPlayers; players <= game.MaxPlayers; players++ {
-					availableCountPlayers = append(availableCountPlayers, players)
-				}
-			}
-
-			// TODO: сохранить Image/Thumbnail в Garage,
-
-			modelGame := model.Game{
-				BggID:                 &game.BggID,
-				Name:                  game.Name,
-				Description:           &game.Description,
-				YearPublished:         &game.YearPublished,
-				AvailableCountPlayers: pq.Int32Array(availableCountPlayers),
-				MinPlayTimeMinutes:    &game.MinPlayTime,
-				MaxPlayTimeMinutes:    &game.MaxPlayTime,
-				MinAge:                &game.MinAge,
-			}
-
-			savedGame, err := s.gameRepository.CreateGame(ctx, modelGame)
-			if err != nil {
-				return nil, fmt.Errorf("save bgg game %d: %w", game.BggID, err)
-			}
-
-			bggGames[game.BggID] = toResult(savedGame)
-		}
-
-		for _, bggID := range bggIDs {
-			if _, exists := bggGames[bggID]; !exists {
-				return nil, fmt.Errorf("bgg game %d was not returned", bggID)
-			}
-		}
+	game, err := s.gameRepository.GetGameByBggID(ctx, *bggID)
+	if err == nil {
+		return game, nil
+	}
+	if !errors.Is(err, repository.ErrGameNotFound) {
+		return nil, fmt.Errorf("get game by bgg id: %w", err)
 	}
 
-	result := make([]GetGameResult, 0, len(request.IDs))
-
-	for _, gameInfo := range request.IDs {
-		if gameInfo.ServerID != 0 {
-			game, exists := localGames[gameInfo.ServerID]
-			if !exists {
-				return nil, fmt.Errorf("local game %d not found in result", gameInfo.ServerID)
-			}
-
-			result = append(result, game)
-			continue
-		}
-
-		game, exists := bggGames[gameInfo.BggID]
-		if !exists {
-			return nil, fmt.Errorf("bgg game %d not found in result", gameInfo.BggID)
-		}
-
-		result = append(result, game)
+	games, err := s.bggClient.Thing(ctx, []int64{*bggID})
+	if err != nil {
+		return nil, fmt.Errorf("get game from bgg: %w", err)
 	}
 
-	return result, nil
+	if len(games) == 0 {
+		return nil, ErrGameNotFound
+	}
+
+	savedGame, err := s.gameRepository.CreateGame(ctx, bggGameToDomain(&games[0]))
+	if errors.Is(err, repository.ErrGameAlreadyExists) {
+		return s.gameRepository.GetGameByBggID(ctx, *bggID)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("save game: %w", err)
+	}
+
+	return savedGame, nil
 }
 
-func (s *GameService) CreateGame(ctx context.Context, name string) (*CreateGameResult, error) {
-	game, err := s.gameRepository.CreateGame(ctx, model.Game{Name: name})
+func (s *GameService) CreateGame(ctx context.Context, name string) (*domain.Game, error) {
+	game, err := s.gameRepository.CreateGame(ctx, &domain.Game{Name: name})
 	if err != nil {
 		return nil, fmt.Errorf("create game: %w", err)
 	}
 
-	return &CreateGameResult{
-		GameID: game.ID,
-		Name:   game.Name,
-	}, nil
+	return game, nil
 }
 
 func (s *GameService) searchGamesWithBgg(ctx context.Context, name string, bggOffset int, needCount int) ([]domain.GameSearchInfo, bool, error) {
@@ -402,4 +290,25 @@ func deleteDuplicates(slice []string) []string {
 	}
 
 	return res
+}
+
+func bggGameToDomain(game *domain.BggGameThing) *domain.Game {
+	availableCountPlayers := make([]int32, 0)
+
+	if game.MinPlayers > 0 {
+		for i := game.MinPlayers; i <= game.MaxPlayers; i++ {
+			availableCountPlayers = append(availableCountPlayers, i)
+		}
+	}
+
+	return &domain.Game{
+		BggID:                 &game.BggID,
+		Name:                  game.Name,
+		YearPublished:         game.YearPublished,
+		Description:           &game.Description,
+		MinPlayTimeMinutes:    &game.MinPlayTime,
+		MaxPlayTimeMinutes:    &game.MaxPlayTime,
+		MinAge:                &game.MinAge,
+		AvailableCountPlayers: availableCountPlayers,
+	}
 }

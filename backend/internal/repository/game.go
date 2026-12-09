@@ -8,6 +8,7 @@ import (
 	"github.com/polka/backend/internal/domain"
 	"github.com/polka/backend/internal/model"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type GameRepository struct {
@@ -171,26 +172,41 @@ func (r *GameRepository) CountGamesByFilter(ctx context.Context, filter *domain.
 	return count, nil
 }
 
-func (r *GameRepository) CreateGame(ctx context.Context, game model.Game) (*model.Game, error) {
+func (r *GameRepository) CreateGame(ctx context.Context, game *domain.Game) (*domain.Game, error) {
+	dbGame := domainToModel(game)
+
 	if err := r.db.
 		WithContext(ctx).
 		Table("games").
-		Create(&game).
+		Create(dbGame).
 		Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return nil, ErrGameAlreadyExists
+		}
 		return nil, fmt.Errorf("create game: %w", err)
 	}
 
-	return &game, nil
+	res := modelToDomain(dbGame)
+
+	return res, nil
 }
 
-func (r *GameRepository) GetGameByID(ctx context.Context, gameID int64) (*model.Game, error) {
+func (r *GameRepository) GetGameByID(ctx context.Context, gameID int64) (*domain.Game, error) {
+	return r.getGame(ctx, clause.Eq{Column: "id", Value: gameID})
+}
+
+func (r *GameRepository) GetGameByBggID(ctx context.Context, bggID int64) (*domain.Game, error) {
+	return r.getGame(ctx, clause.Eq{Column: "bgg_id", Value: bggID})
+}
+
+func (r *GameRepository) getGame(ctx context.Context, filter clause.Eq) (*domain.Game, error) {
 	game := &model.Game{}
 
 	if err := r.db.
 		WithContext(ctx).
 		Table("games").
-		Where("id = ?", gameID).
-		First(&game).
+		Where(filter).
+		Take(game).
 		Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrGameNotFound
@@ -198,5 +214,51 @@ func (r *GameRepository) GetGameByID(ctx context.Context, gameID int64) (*model.
 		return nil, fmt.Errorf("get game: %w", err)
 	}
 
-	return game, nil
+	return modelToDomain(game), nil
+}
+
+func domainToModel(game *domain.Game) *model.Game {
+	var yearPublished *int32
+	if game.YearPublished != 0 {
+		yearPublished = &game.YearPublished
+	}
+
+	return &model.Game{
+		ID:                    game.ServerID,
+		BggID:                 game.BggID,
+		Name:                  game.Name,
+		Description:           game.Description,
+		YearPublished:         yearPublished,
+		BggRating:             game.BggRating,
+		PolkaRating:           game.PolkaRating,
+		BestCountPlayers:      game.BestCountPlayers,
+		AvailableCountPlayers: game.AvailableCountPlayers,
+		MinPlayTimeMinutes:    game.MinPlayTimeMinutes,
+		MaxPlayTimeMinutes:    game.MaxPlayTimeMinutes,
+		MinAge:                game.MinAge,
+		Weight:                game.Weight,
+	}
+}
+
+func modelToDomain(game *model.Game) *domain.Game {
+	var yearPublished int32
+	if game.YearPublished != nil {
+		yearPublished = *game.YearPublished
+	}
+
+	return &domain.Game{
+		ServerID:              game.ID,
+		BggID:                 game.BggID,
+		Name:                  game.Name,
+		Description:           game.Description,
+		YearPublished:         yearPublished,
+		BggRating:             game.BggRating,
+		PolkaRating:           game.PolkaRating,
+		BestCountPlayers:      game.BestCountPlayers,
+		AvailableCountPlayers: game.AvailableCountPlayers,
+		MinPlayTimeMinutes:    game.MinPlayTimeMinutes,
+		MaxPlayTimeMinutes:    game.MaxPlayTimeMinutes,
+		MinAge:                game.MinAge,
+		Weight:                game.Weight,
+	}
 }

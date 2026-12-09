@@ -11,6 +11,7 @@ var (
 	ErrCollectionItemNotFound      = errors.New("collection item not found")
 	ErrInvalidCollectionItem       = errors.New("invalid collection item")
 	ErrGameNotFound                = errors.New("game not found")
+	ErrInvalidGameLookup           = errors.New("invalid game identifiers")
 	ErrInvalidGameFilter           = errors.New("invalid game filter")
 	ErrUserNotFound                = errors.New("user not found")
 )
