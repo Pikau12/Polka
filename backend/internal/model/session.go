@@ -29,4 +29,6 @@ type Session struct {
 
 	Game    Game
 	Creator User
+
+	Participants []SessionParticipant `gorm:"foreignKey:SessionID"`
 }
