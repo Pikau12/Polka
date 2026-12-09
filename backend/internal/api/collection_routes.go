@@ -11,5 +11,6 @@ func registerCollectionRoutes(collectionHandler *handler.CollectionHandler, pare
 		collections.POST("/add", collectionHandler.AddGameToCollection)
 		collections.DELETE("/delete", collectionHandler.DeleteGameFromCollection)
 		collections.GET("", collectionHandler.GetCollection)
+		collections.PATCH("/:game_id", collectionHandler.UpdateCollectionItem)
 	}
 }

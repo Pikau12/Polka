@@ -5,28 +5,28 @@ import (
 )
 
 type SearchGameRequest struct {
-	Name string `json:"name" binding:"required"`
+	Name string `form:"name" binding:"required"`
 
-	Offset int32 `json:"offset" binding:"gte=0"`
-	Limit  int32 `json:"limit" binding:"required,gte=1,lte=100"`
+	Offset int32 `form:"offset" binding:"gte=0"`
+	Limit  int32 `form:"limit" binding:"required,gte=1,lte=100"`
 
-	MinPlayTimeMinutes *int32 `json:"min_play_time_minutes,omitempty"`
-	MaxPlayTimeMinutes *int32 `json:"max_play_time_minutes,omitempty"`
+	MinPlayTimeMinutes *int32 `form:"min_play_time_minutes"`
+	MaxPlayTimeMinutes *int32 `form:"max_play_time_minutes"`
 
-	MinAge *int32 `json:"min_age,omitempty"`
+	MinAge *int32 `form:"min_age"`
 
-	AvailableCountPlayers []int32 `json:"available_count_players,omitempty"`
+	AvailableCountPlayers []int32 `form:"available_count_players"`
 
-	MinWeight *float64 `json:"min_weight,omitempty"`
-	MaxWeight *float64 `json:"max_weight,omitempty"`
+	MinWeight *float64 `form:"min_weight"`
+	MaxWeight *float64 `form:"max_weight"`
 
-	MinPolkaRating *float64 `json:"min_polka_rating,omitempty"`
-	MinBggRating   *float64 `json:"min_bgg_rating,omitempty"`
+	MinPolkaRating *float64 `form:"min_polka_rating"`
+	MinBggRating   *float64 `form:"min_bgg_rating"`
 
-	Mechanics  []string `json:"mechanics,omitempty"`
-	Categories []string `json:"categories,omitempty"`
-	Publishers []string `json:"publishers,omitempty"`
-	Designers  []string `json:"designers,omitempty"`
+	Mechanics  []string `form:"mechanics"`
+	Categories []string `form:"categories"`
+	Publishers []string `form:"publishers"`
+	Designers  []string `form:"designers"`
 }
 
 type SearchGameResponse struct {
@@ -41,24 +41,7 @@ type CreateGameRequest struct {
 	Name string `json:"name" binding:"required"`
 }
 
-type CreateGameResponse struct {
-	GameID int64  `json:"game_id"`
-	Name   string `json:"name"`
-}
-
-type GameIDs struct {
-	ServerID int64 `json:"server_id"`
-	BggID    int64 `json:"bgg_id"`
-}
-type GetGamesRequest struct {
-	IDs []GameIDs `json:"game_ids" binding:"required"`
-}
-
-type GetGamesResponse struct {
-	Games []GetGameResponse `json:"games"`
-}
-
-type GetGameResponse struct {
+type GameResponse struct {
 	ServerID              int64    `json:"server_id"`
 	BggID                 *int64   `json:"bgg_id"`
 	Name                  string   `json:"name"`
@@ -72,4 +55,16 @@ type GetGameResponse struct {
 	MaxPlayTimeMinutes    *int32   `json:"max_play_time_minutes"`
 	MinAge                *int32   `json:"min_age"`
 	Weight                *float64 `json:"weight"`
+}
+
+type GetGameResponse = GameResponse
+
+type CreateGameResponse struct {
+	GameID int64  `json:"game_id"`
+	Name   string `json:"name"`
+}
+
+type GetGameQuery struct {
+	ServerID *int64 `form:"server_id" binding:"omitempty,gt=0"`
+	BggID    *int64 `form:"bgg_id" binding:"omitempty,gt=0"`
 }

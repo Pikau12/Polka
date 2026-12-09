@@ -20,7 +20,7 @@ Authorization: Bearer <access_token>
 
 Маршруты `/api/auth/*` доступны без access token. Для обновления токенов и выхода refresh token передаётся в теле запроса.
 
-Текущие `GET /api/games/search` и `GET /api/games` читают JSON из тела запроса. Фильтры и идентификаторы для этих маршрутов не читаются из query-параметров. В Postman используй Body → raw → JSON.
+Маршруты `GET /api/games/search` и `GET /api/games` читают параметры из URL. В Postman заполняй вкладку **Params** и оставляй **Body** пустым.
 
 Идентификатор текущего пользователя определяется по access token. Время в ответах авторизации передаётся в Unix-секундах, даты сессий — строками RFC3339.
 
@@ -35,7 +35,7 @@ Authorization: Bearer <access_token>
 | POST | /api/auth/refresh | Обновление токенов | 200 |
 | POST | /api/auth/logout | Выход | 200 |
 | GET | /api/games/search | Поиск игр | 200 |
-| GET | /api/games | Получение нескольких игр | 200 |
+| GET | /api/games | Получение одной игры | 200 |
 | POST | /api/games/create | Создание локальной игры | 200 |
 | GET | /api/collections/ | Получение коллекции | 200 |
 | POST | /api/collections/add | Добавление игры в коллекцию | 200 |
@@ -241,29 +241,25 @@ docker compose up -d --build server
 
 Минимальный запрос:
 
-```json
-{
-  "name": "Root",
-  "offset": 0,
-  "limit": 20
-}
+```http
+GET /api/games/search?name=Root&offset=0&limit=20
 ```
 
-Поля запроса:
+Параметры запроса. Для списков повторяй имя параметра, например `available_count_players=2&available_count_players=4`.
 
 | Поле | Тип | Правило |
 | --- | --- | --- |
 | name | string | Обязательно, непустая строка |
-| offset | integer | От 0; при отсутствии используется 0 |
+| offset | integer | От 0, по умолчанию 0. Сумма с `limit` не должна превышать 2147483647 |
 | limit | integer | Обязательно, от 1 до 100 |
-| min_play_time_minutes | integer или null | Минимальное время игры |
-| max_play_time_minutes | integer или null | Максимальное время игры |
-| min_age | integer или null | Возрастной фильтр |
+| min_play_time_minutes | integer | Минимальное время игры |
+| max_play_time_minutes | integer | Максимальное время игры |
+| min_age | integer | Возрастной фильтр |
 | available_count_players | integer[] | Допустимое количество игроков |
-| min_weight | number или null | Нижняя граница сложности |
-| max_weight | number или null | Верхняя граница сложности |
-| min_polka_rating | number или null | Нижняя граница рейтинга Polka |
-| min_bgg_rating | number или null | Нижняя граница рейтинга BGG |
+| min_weight | number | Нижняя граница сложности |
+| max_weight | number | Верхняя граница сложности |
+| min_polka_rating | number | Нижняя граница рейтинга Polka |
+| min_bgg_rating | number | Нижняя граница рейтинга BGG |
 | mechanics | string[] | Названия механик |
 | categories | string[] | Названия категорий |
 | publishers | string[] | Названия издателей |
@@ -286,60 +282,46 @@ docker compose up -d --build server
 }
 ```
 
-`id` — локальный ID игры; у результата, полученного только из BGG, он равен `0`. `bgg_id` — ID BGG; в текущей локальной выборке это поле не заполняется и возвращается как `0`. `year_published` может отсутствовать.
+`id` — локальный ID игры, для результата напрямую из BGG он равен `0`. `bgg_id` — ID игры в BGG. Поле `year_published` может отсутствовать.
 
 Для следующей страницы передай `next_offset` как `offset`. `has_next` показывает наличие продолжения. При пустой выдаче `games` — `[]`.
 
-Ошибки: `400` — JSON или поля не прошли привязку и валидацию DTO; `401` — нет авторизации; `500` — ошибка поиска в БД, обращения к BGG или проверки фильтров в сервисе.
+Код `400` означает некорректные параметры, `401` — отсутствие авторизации, `500` — ошибку поиска в БД или обращения к BGG.
 
 ### `GET /api/games`
 
-Получает сведения сразу о нескольких играх. В каждом элементе `game_ids` нужно указать ровно один идентификатор: `server_id` или `bgg_id`.
+Возвращает одну игру. Передай `server_id`, `bgg_id` или оба идентификатора. Если игра найдена по `server_id`, переданный `bgg_id` должен совпадать с её BGG ID.
 
-Запрос:
-
-```json
-{
-  "game_ids": [
-    {
-      "server_id": 10
-    },
-    {
-      "bgg_id": 237182
-    }
-  ]
-}
+```http
+GET /api/games?server_id=10
+GET /api/games?bgg_id=237182
 ```
 
-Список должен содержать хотя бы одну игру. При запросе по `bgg_id` сервер получает сведения из BGG и сохраняет игру локально. В ответе `server_id` уже содержит локальный ID. Порядок элементов ответа соответствует порядку запроса.
+Если игры с указанным `bgg_id` ещё нет в БД, сервер получает сведения из BGG и сохраняет игру локально. В ответе `server_id` содержит локальный ID.
 
-Пример элемента ответа `200 OK`:
+Пример ответа `200 OK`
 
 ```json
 {
-  "games": [
-    {
-      "server_id": 10,
-      "bgg_id": 237182,
-      "name": "Root",
-      "description": "...",
-      "year_published": 2018,
-      "bgg_rating": null,
-      "polka_rating": null,
-      "best_count_players": [],
-      "available_count_players": [2, 3, 4],
-      "min_play_time_minutes": 60,
-      "max_play_time_minutes": 90,
-      "min_age": 10,
-      "weight": null
-    }
-  ]
+  "server_id": 10,
+  "bgg_id": 237182,
+  "name": "Root",
+  "description": "...",
+  "year_published": 2018,
+  "bgg_rating": null,
+  "polka_rating": null,
+  "best_count_players": [],
+  "available_count_players": [2, 3, 4],
+  "min_play_time_minutes": 60,
+  "max_play_time_minutes": 90,
+  "min_age": 10,
+  "weight": null
 }
 ```
 
 Неизвестный год возвращается как `0`. Массивы количества игроков могут быть `null`, если соответствующие значения не заполнены.
 
-Ошибки: `400` — неверное тело запроса; `401` — нет авторизации; `500` — ошибка получения или сохранения игры. Пустой список, некорректная комбинация идентификаторов и отсутствие запрошенной игры сейчас также обрабатываются сервисом как `500`.
+Код `400` означает некорректные параметры, `401` — отсутствие авторизации, `404` — игра не найдена, `500` — ошибку получения или сохранения игры.
 
 ### `POST /api/games/create`
 

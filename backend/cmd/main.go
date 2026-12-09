@@ -126,10 +126,10 @@ func main() {
 	cachedClient.Start(appCtx)
 
 	authService := service.NewAuthService(userRepo, hasher.NewBcryptHasher(), tokenManager, emailSender, verificationSecret)
-	gameService := service.NewGameService(gameRepo, cachedClient)
+	imageService := service.NewImageService(imageRepo, userRepo, gameRepo, garage)
+	gameService := service.NewGameService(gameRepo, cachedClient, imageService)
 	collectionService := service.NewCollectionService(collectionRepo, userRepo, gameRepo)
 	sessionService := service.NewSessionService(sessionRepo, gameRepo)
-	imageService := service.NewImageService(imageRepo, userRepo, gameRepo, garage)
 
 	authHandler := handler.NewAuthHandler(authService, log)
 	gameHandler := handler.NewGameHandler(gameService, imageService, log)
