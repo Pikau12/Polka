@@ -1,6 +1,5 @@
 package com.polka.android.presentation.common.layout
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,13 +7,13 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.tooling.preview.Devices
@@ -25,7 +24,7 @@ import com.polka.android.presentation.common.tiles.ContextMenuAction
 import com.polka.android.presentation.common.tiles.GameTile
 import com.polka.android.presentation.model.CollectionItem
 import com.polka.android.presentation.theme.PolkaTheme
-import okhttp3.Address
+import kotlinx.coroutines.flow.distinctUntilChanged
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import java.util.EnumSet
@@ -37,14 +36,27 @@ fun VerticalReorderGrid(
     onDoubleClick: (Long) -> Unit,
     onContextMenu: (CollectionItem.Id, ContextMenuAction) -> Unit,
     onAddGameClick: () -> Unit,
+
+    onDragStarted: () -> Unit,
+    onDragStopped: () -> Unit,
+    onItemMoved: (item: CollectionItem.Id, above: CollectionItem.Id?, below: CollectionItem.Id?) -> Unit
 ) {
     var isDragging by remember { mutableStateOf(false) }
 
     val data = remember { mutableStateOf(collection) }
+    LaunchedEffect(collection) {
+        data.value = collection
+    }
+
     val lazyGridState = rememberLazyGridState()
+    var lastMovedFrom by remember { mutableStateOf(-1) }
+    var lastMovedTo by remember { mutableStateOf(-1) }
+
     val state = rememberReorderableLazyGridState(
         lazyGridState = lazyGridState,
         onMove = { from, to ->
+            lastMovedFrom = from.index
+            lastMovedTo = to.index
             data.value = data.value.toMutableList().apply {
                 add(to.index, removeAt(from.index))
             }
@@ -62,9 +74,37 @@ fun VerticalReorderGrid(
         userScrollEnabled = !isDragging,
     ) {
         items(data.value, key = { it.id.gameId }) {
-            ReorderableItem(state, key = it.id.gameId) { dragging ->
-                LaunchedEffect(dragging) {
-                    isDragging = dragging
+            ReorderableItem(
+                state,
+                key = it.id.gameId
+            ) { dragging ->
+                LaunchedEffect(Unit) {
+                    snapshotFlow { dragging }
+                        .distinctUntilChanged()
+                        .collect { isDraggingNow ->
+                            if (isDraggingNow) {
+                                isDragging = true
+                                onDragStarted()
+                            } else {
+                                isDragging = false
+                                onDragStopped()
+
+                                if (lastMovedFrom != -1 && lastMovedFrom != lastMovedTo) {
+                                    val movedItem = data.value[lastMovedTo]
+                                    val aboveItem = data.value.getOrNull(lastMovedTo - 1)
+                                    val belowItem = data.value.getOrNull(lastMovedTo + 1)
+
+                                    onItemMoved(
+                                        movedItem.id,
+                                        aboveItem?.id,
+                                        belowItem?.id
+                                    )
+
+                                    lastMovedFrom = -1
+                                    lastMovedTo = -1
+                                }
+                            }
+                        }
                 }
 
                 GameTile(
@@ -139,6 +179,12 @@ fun ReorderableGridPreview(){
             status = EnumSet.of(CollectionItem.Status.OWN),
             rating = 10
         ),
+        CollectionItem(
+            name = "Mycelium",
+            id = CollectionItem.Id(1, 7),
+            status = EnumSet.of(CollectionItem.Status.OWN),
+            rating = 7
+        ),
     )
 
     PolkaTheme{
@@ -146,7 +192,10 @@ fun ReorderableGridPreview(){
             collection = testGames,
             onDoubleClick = { },
             onContextMenu = { _, _ -> },
-            onAddGameClick = { }
+            onAddGameClick = { },
+            onDragStarted = {},
+            onDragStopped = {},
+            onItemMoved = {_, _, _ -> }
         )
     }
 }

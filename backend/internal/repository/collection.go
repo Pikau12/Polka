@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/lib/pq"
 	"github.com/polka/backend/internal/domain"
 	"github.com/polka/backend/internal/model"
 	"gorm.io/gorm"
@@ -23,7 +22,7 @@ func (r *CollectionRepository) CreateCollectionItem(ctx context.Context, item *d
 	dbItem := &model.CollectionItem{
 		GameID:  item.GameID,
 		OwnerID: item.OwnerID,
-		Status:  pq.StringArray{},
+		Status:  model.CollectionItemStatuses{},
 	}
 
 	if err := r.db.
@@ -81,9 +80,9 @@ func (r *CollectionRepository) UpdateCollectionItem(ctx context.Context, item *d
 	}
 
 	if item.Status.Set {
-		values := make(pq.StringArray, len(*item.Status.Value))
+		values := make(model.CollectionItemStatuses, len(*item.Status.Value))
 		for i, v := range *item.Status.Value {
-			values[i] = string(v)
+			values[i] = model.CollectionItemStatus(v)
 		}
 
 		updates["status"] = values

@@ -2,11 +2,9 @@ package handler
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/polka/backend/internal/api/dto"
@@ -148,7 +146,7 @@ func (h *GameHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	buffer := make([]byte, 512)
 
@@ -232,7 +230,7 @@ func (h *GameHandler) GetImage(c *gin.Context) {
 		return
 	}
 
-	defer image.Body.Close()
+	defer func() { _ = image.Body.Close() }()
 
 	c.DataFromReader(http.StatusOK, image.ContentLength, image.ContentType, image.Body, nil)
 }
@@ -259,15 +257,4 @@ func (h *GameHandler) GetImages(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response)
-}
-
-func parsePositiveInt64Param(c *gin.Context, name string) (int64, error) {
-	value := c.Param(name)
-
-	id, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || id <= 0 {
-		return 0, fmt.Errorf("invalid %s", name)
-	}
-
-	return id, nil
 }

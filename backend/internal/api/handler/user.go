@@ -52,7 +52,7 @@ func (h *UserHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	buffer := make([]byte, 512)
 

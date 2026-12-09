@@ -344,11 +344,9 @@ func validateFilter(filter *domain.GameFilter) error {
 		return fmt.Errorf("min_age must be greater than or equal to 0")
 	}
 
-	if filter.AvailableCountPlayers != nil && len(filter.AvailableCountPlayers) > 0 {
-		for _, count := range filter.AvailableCountPlayers {
-			if count <= 0 {
-				return fmt.Errorf("available_count_players must be greater than or equal to 0")
-			}
+	for _, count := range filter.AvailableCountPlayers {
+		if count <= 0 {
+			return fmt.Errorf("available_count_players must be greater than or equal to 0")
 		}
 	}
 
@@ -380,19 +378,19 @@ func validateFilter(filter *domain.GameFilter) error {
 }
 
 func normalizeFilter(filter *domain.GameFilter) *domain.GameFilter {
-	if filter.Mechanics != nil && len(filter.Mechanics) > 0 {
+	if len(filter.Mechanics) > 0 {
 		filter.Mechanics = deleteDuplicates(filter.Mechanics)
 	}
 
-	if filter.Categories != nil && len(filter.Categories) > 0 {
+	if len(filter.Categories) > 0 {
 		filter.Categories = deleteDuplicates(filter.Categories)
 	}
 
-	if filter.Designers != nil && len(filter.Designers) > 0 {
+	if len(filter.Designers) > 0 {
 		filter.Designers = deleteDuplicates(filter.Designers)
 	}
 
-	if filter.Publishers != nil && len(filter.Publishers) > 0 {
+	if len(filter.Publishers) > 0 {
 		filter.Publishers = deleteDuplicates(filter.Publishers)
 	}
 

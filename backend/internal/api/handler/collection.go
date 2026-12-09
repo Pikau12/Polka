@@ -3,10 +3,8 @@ package handler
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/polka/backend/internal/api/dto"
@@ -47,7 +45,7 @@ func (h *CollectionHandler) AddGameToCollection(c *gin.Context) {
 		return
 	}
 
-	if err := h.collectionService.AddGameToCollection(c.Request.Context(), request.GameID, id); err != nil {
+	if err := h.collectionService.AddGameToCollection(c.Request.Context(), request.GameID, *id); err != nil {
 		h.respondCollectionError(c, err)
 		return
 	}
@@ -69,7 +67,7 @@ func (h *CollectionHandler) DeleteGameFromCollection(c *gin.Context) {
 		return
 	}
 
-	if err := h.collectionService.DeleteGameFromCollection(c.Request.Context(), request.GameID, id); err != nil {
+	if err := h.collectionService.DeleteGameFromCollection(c.Request.Context(), request.GameID, *id); err != nil {
 		h.respondCollectionError(c, err)
 		return
 	}
@@ -84,7 +82,7 @@ func (h *CollectionHandler) GetCollection(c *gin.Context) {
 		return
 	}
 
-	games, err := h.collectionService.GetCollection(c.Request.Context(), id)
+	games, err := h.collectionService.GetCollection(c.Request.Context(), *id)
 	if err != nil {
 		h.respondCollectionError(c, err)
 		return
@@ -110,15 +108,15 @@ func (h *CollectionHandler) UpdateCollectionItem(c *gin.Context) {
 		return
 	}
 
-	gameID, err := getGameIDFromPath(c)
+	gameID, err := parsePositiveInt64Param(c, "game_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	item := domain.CollectionItem{OwnerID: id, GameID: gameID, Note: request.Note, Rating: request.Rating, Status: request.Status}
+	item := domain.CollectionItem{OwnerID: *id, GameID: gameID, Note: request.Note, Rating: request.Rating, Status: request.Status}
 
-	if err := h.collectionService.UpdateCollectionItem(c.Request.Context(), gameID, id, &item); err != nil {
+	if err := h.collectionService.UpdateCollectionItem(c.Request.Context(), gameID, *id, &item); err != nil {
 		h.respondCollectionError(c, err)
 		return
 	}
@@ -140,29 +138,4 @@ func (h *CollectionHandler) respondCollectionError(c *gin.Context, err error) {
 		h.log.ErrorContext(c.Request.Context(), "collection request failed", slog.Any("error", err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 	}
-}
-
-func getGameIDFromPath(c *gin.Context) (int64, error) {
-	value := c.Param("game_id")
-
-	id, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || id <= 0 {
-		return 0, errors.New("game_id must be a positive integer")
-	}
-
-	return id, nil
-}
-
-func getUserIDFromContext(c *gin.Context) (int64, error) {
-	value, exists := c.Get("user_id")
-	if !exists {
-		return 0, fmt.Errorf("unauthorized")
-	}
-
-	id, ok := value.(int64)
-	if !ok {
-		return 0, fmt.Errorf("invalid type user id")
-	}
-
-	return id, nil
 }

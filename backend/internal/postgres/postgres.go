@@ -16,12 +16,11 @@ func New(ctx context.Context, c config.PostgresConfig) (*gorm.DB, error) {
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		sqlDB.Close()
-
 		return nil, err
 	}
 
 	if err := sqlDB.PingContext(ctx); err != nil {
+		_ = sqlDB.Close()
 		return nil, err
 	}
 

@@ -5,7 +5,7 @@ type SessionParticipant struct {
 	UserID    *int64
 	SessionID int64
 	Score     int32
-	IsWinner  bool
+	IsWinner  *bool
 	GuestName *string
 
 	User    *User

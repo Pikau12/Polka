@@ -2,8 +2,13 @@ package service
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/polka/backend/internal/api/dto"
@@ -13,8 +18,11 @@ import (
 )
 
 type AuthRepository interface {
-	CreateUser(ctx context.Context, user *model.User) error
+	CreateUserWithVerification(ctx context.Context, user *model.User, verification *model.EmailVerification) error
 	FindByLogin(ctx context.Context, login string) (*model.User, error)
+	GetByID(ctx context.Context, id int64) (*model.User, error)
+	GetEmailVerificationByUserID(ctx context.Context, userID int64) (*model.EmailVerification, error)
+	WithEmailVerification(ctx context.Context, id string, update func(*model.User, *model.EmailVerification) error) error
 	CreateAuthSession(ctx context.Context, authSession *model.AuthSession) error
 	FindAuthSessionByHash(ctx context.Context, hash string) (*model.AuthSession, error)
 	RevokeAuthSession(ctx context.Context, id int64, revokedAt time.Time) error
@@ -36,41 +44,194 @@ type AuthService struct {
 	authRepository AuthRepository
 	passwordHasher PasswordHasher
 	tokenManager   TokenManager
+	emailSender    EmailSender
+	emailSecret    []byte
 }
 
-func NewAuthService(authRepository AuthRepository, passwordHasher PasswordHasher, tokenManager TokenManager) *AuthService {
+func NewAuthService(authRepository AuthRepository, passwordHasher PasswordHasher, tokenManager TokenManager, emailSender EmailSender, emailSecret []byte) *AuthService {
 	return &AuthService{
 		authRepository: authRepository,
 		passwordHasher: passwordHasher,
 		tokenManager:   tokenManager,
+		emailSender:    emailSender,
+		emailSecret:    emailSecret,
 	}
 }
 
-func (s *AuthService) Register(ctx context.Context, request dto.RegisterRequest) error {
+func (s *AuthService) Register(ctx context.Context, request dto.RegisterRequest) (*dto.RegisterResponse, error) {
+	if !s.emailVerificationEnabled() {
+		return nil, ErrEmailVerificationUnavailable
+	}
 	passwordHash, err := s.passwordHasher.Hash(request.Password)
 	if err != nil {
-		return fmt.Errorf("could not hash password: %w", err)
+		return nil, fmt.Errorf("could not hash password: %w", err)
 	}
 
 	user := model.User{
-		Username:     request.Username,
-		Login:        request.Login,
-		Email:        request.Email,
-		PasswordHash: passwordHash,
+		Username:                  request.Username,
+		Login:                     request.Login,
+		Email:                     request.Email,
+		PasswordHash:              passwordHash,
+		EmailVerificationRequired: true,
 	}
 
-	if err = s.authRepository.CreateUser(ctx, &user); err != nil {
-		if errors.Is(err, repository.ErrLoginAlreadyExists) {
-			return ErrUserAlreadyExists
+	verification := model.EmailVerification{ID: newEmailVerificationID(), Email: user.Email}
+	code, err := s.issueEmailCode(&verification, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if err := s.authRepository.CreateUserWithVerification(ctx, &user, &verification); err != nil {
+		if errors.Is(err, repository.ErrLoginAlreadyExists) || errors.Is(err, repository.ErrEmailAlreadyExists) {
+			return nil, ErrUserAlreadyExists
 		}
-
-		if errors.Is(err, repository.ErrEmailAlreadyExists) {
-			return ErrUserAlreadyExists
-		}
-
-		return fmt.Errorf("create user: %w", err)
+		return nil, fmt.Errorf("create user with email verification: %w", err)
 	}
 
+	return &dto.RegisterResponse{
+		VerificationID: verification.ID,
+		EmailSent:      s.sendEmailCode(ctx, user.Email, code) == nil,
+	}, nil
+}
+
+const (
+	emailCodeTTL       = 10 * time.Minute
+	emailCodeAttempts  = 5
+	emailResendDelay   = time.Minute
+	emailSendWindow    = 24 * time.Hour
+	emailSendsInWindow = 5
+)
+
+var (
+	ErrEmailVerificationUnavailable = errors.New("email verification unavailable")
+	ErrInvalidEmailVerification     = errors.New("invalid email verification")
+	ErrEmailVerificationRateLimited = errors.New("email resend limit reached")
+	ErrVerificationEmailDelivery    = errors.New("verification email delivery failed")
+)
+
+type EmailSender interface {
+	Send(ctx context.Context, recipient, subject, body string) error
+}
+
+type EmailNotVerifiedError struct {
+	VerificationID string
+}
+
+func (*EmailNotVerifiedError) Error() string {
+	return "email_not_verified"
+}
+
+func (s *AuthService) VerifyEmail(ctx context.Context, verificationID, code string) error {
+	if !s.emailVerificationEnabled() {
+		return ErrEmailVerificationUnavailable
+	}
+
+	var invalidCode bool
+	err := s.authRepository.WithEmailVerification(ctx, verificationID, func(user *model.User, verification *model.EmailVerification) error {
+		now := time.Now().UTC()
+		if !isPendingEmailVerification(user, verification) || !now.Before(verification.ExpiresAt) || verification.Attempts >= emailCodeAttempts {
+			return ErrInvalidEmailVerification
+		}
+
+		expected := s.hashEmailCode(verification, code)
+		if !hmac.Equal(expected, verification.CodeHash) {
+			verification.Attempts++
+			invalidCode = true
+			return nil
+		}
+
+		user.EmailVerifiedAt = &now
+		verification.UsedAt = &now
+		verification.CodeHash = nil
+		return nil
+	})
+	if errors.Is(err, repository.ErrEmailVerificationNotFound) || (err == nil && invalidCode) {
+		return ErrInvalidEmailVerification
+	}
+	return err
+}
+
+func (s *AuthService) ResendEmailVerification(ctx context.Context, verificationID string) error {
+	if !s.emailVerificationEnabled() {
+		return ErrEmailVerificationUnavailable
+	}
+
+	var email, code string
+	err := s.authRepository.WithEmailVerification(ctx, verificationID, func(user *model.User, verification *model.EmailVerification) error {
+		if !isPendingEmailVerification(user, verification) {
+			return ErrInvalidEmailVerification
+		}
+
+		now := time.Now().UTC()
+		if now.Before(verification.SentAt.Add(emailResendDelay)) ||
+			(now.Before(verification.SendWindowStartedAt.Add(emailSendWindow)) && verification.SentCount >= emailSendsInWindow) {
+			return ErrEmailVerificationRateLimited
+		}
+
+		var err error
+		code, err = s.issueEmailCode(verification, now)
+		email = verification.Email
+		return err
+	})
+	if errors.Is(err, repository.ErrEmailVerificationNotFound) {
+		return ErrInvalidEmailVerification
+	}
+	if err != nil {
+		return err
+	}
+	return s.sendEmailCode(ctx, email, code)
+}
+
+func (s *AuthService) emailVerificationEnabled() bool {
+	return s.emailSender != nil && len(s.emailSecret) >= 32
+}
+
+func newEmailVerificationID() string {
+	var id [32]byte
+	_, _ = rand.Read(id[:])
+	return base64.RawURLEncoding.EncodeToString(id[:])
+}
+
+func isPendingEmailVerification(user *model.User, verification *model.EmailVerification) bool {
+	return user.EmailVerificationRequired && user.EmailVerifiedAt == nil &&
+		verification.UsedAt == nil && verification.Email == user.Email
+}
+
+func (s *AuthService) issueEmailCode(verification *model.EmailVerification, now time.Time) (string, error) {
+	for {
+		value, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+		if err != nil {
+			return "", fmt.Errorf("generate email verification code: %w", err)
+		}
+		code := fmt.Sprintf("%06d", value.Int64())
+		hash := s.hashEmailCode(verification, code)
+		if hmac.Equal(hash, verification.CodeHash) {
+			continue
+		}
+		if !now.Before(verification.SendWindowStartedAt.Add(emailSendWindow)) {
+			verification.SendWindowStartedAt = now
+			verification.SentCount = 0
+		}
+		verification.SentCount++
+		verification.SentAt = now
+		verification.ExpiresAt = now.Add(emailCodeTTL)
+		verification.Attempts = 0
+		verification.CodeHash = hash
+		return code, nil
+	}
+}
+
+func (s *AuthService) hashEmailCode(verification *model.EmailVerification, code string) []byte {
+	mac := hmac.New(sha256.New, s.emailSecret)
+	_, _ = fmt.Fprintf(mac, "%s\x00%s\x00%s", verification.ID, verification.Email, code)
+	return mac.Sum(nil)
+}
+
+func (s *AuthService) sendEmailCode(ctx context.Context, email, code string) error {
+	subject := "Polka — код подтверждения почты"
+	body := fmt.Sprintf("Код подтверждения для Polka: %s\n\nКод действует 10 минут. Если вы не регистрировались в Polka, проигнорируйте это письмо.", code)
+	if err := s.emailSender.Send(ctx, email, subject, body); err != nil {
+		return ErrVerificationEmailDelivery
+	}
 	return nil
 }
 
@@ -86,6 +247,14 @@ func (s *AuthService) Login(ctx context.Context, request dto.LoginRequest) (*jwt
 
 	if err := s.passwordHasher.Compare(request.Password, user.PasswordHash); err != nil {
 		return nil, nil, ErrInvalidCredentials
+	}
+
+	if user.EmailVerificationRequired && user.EmailVerifiedAt == nil {
+		verification, err := s.authRepository.GetEmailVerificationByUserID(ctx, user.ID)
+		if err != nil {
+			return nil, nil, fmt.Errorf("find pending email verification: %w", err)
+		}
+		return nil, nil, &EmailNotVerifiedError{VerificationID: verification.ID}
 	}
 
 	accessToken, err := s.tokenManager.CreateAccessToken(user.ID)
@@ -128,6 +297,17 @@ func (s *AuthService) Refresh(ctx context.Context, request dto.RefreshRequest) (
 	}
 
 	if authSession.RevokedAt != nil {
+		return nil, nil, ErrInvalidRefreshToken
+	}
+
+	user, err := s.authRepository.GetByID(ctx, authSession.UserID)
+	if errors.Is(err, repository.ErrUserNotFound) {
+		return nil, nil, ErrInvalidRefreshToken
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("find auth session user: %w", err)
+	}
+	if user.EmailVerificationRequired && user.EmailVerifiedAt == nil {
 		return nil, nil, ErrInvalidRefreshToken
 	}
 

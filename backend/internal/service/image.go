@@ -2,10 +2,10 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"io"
 	"mime/multipart"
-	"uuid"
 
 	"github.com/polka/backend/internal/domain"
 	"github.com/polka/backend/internal/model"
@@ -201,7 +201,14 @@ func generateObjectKey(image *UploadGameImage, gameID int64) (string, error) {
 		return "", fmt.Errorf("get extension by content type: %w", err)
 	}
 
-	return fmt.Sprintf("games/%d/%s%s", gameID, uuid.New().String(), ext), nil
+	var id [16]byte
+	if _, err := rand.Read(id[:]); err != nil {
+		return "", fmt.Errorf("generate image ID: %w", err)
+	}
+	id[6] = (id[6] & 0x0f) | 0x40
+	id[8] = (id[8] & 0x3f) | 0x80
+	uuid := fmt.Sprintf("%x-%x-%x-%x-%x", id[:4], id[4:6], id[6:8], id[8:10], id[10:])
+	return fmt.Sprintf("games/%d/%s%s", gameID, uuid, ext), nil
 }
 
 func extensionByContentType(contentType string) (string, error) {

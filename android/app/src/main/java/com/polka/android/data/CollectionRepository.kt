@@ -12,6 +12,12 @@ import kotlinx.coroutines.flow.map
 
 interface CollectionRepository {
     fun observeCollection(): Flow<List<CollectionItem>>
+
+    /**
+     * One record of the user's data about a game. Unlike [observeCollection] it also emits
+     * records of games outside the collection (see `isInCollection`); `null` if there is no record.
+     */
+    fun observeUserCollectionItem(id: CollectionItem.Id): Flow<CollectionItem?>
     /** Sets the rating (`null` clears it). Rating a game that is not in the collection is allowed. */
     suspend fun updateItemRating(item: CollectionItem.Id, rating: Int?)
 
@@ -37,7 +43,7 @@ interface CollectionRepository {
     fun getUserCollection(userId: Long): Flow<List<CollectionItem>>
     fun getUserCollectionOrdered(userId: Long): Flow<List<CollectionItem>>
 
-    /** Adds the game to the end of the current user's collection. Does nothing if it is already there. */
+   /** Adds the game to the end of the current user's collection. Does nothing if it is already there. */
     suspend fun addGameToCollection(gameId: Long)
 
     /** Sets the note (a blank note clears it). Works for games that are not in the collection too. */
@@ -107,12 +113,19 @@ class DefaultCollectionRepository @Inject constructor(
         )
     }
 
+    override fun observeUserCollectionItem(id: CollectionItem.Id): Flow<CollectionItem?> {
+        return collectionDao.observeItem(id.ownerId, id.gameId)
+            .map { entity -> entity?.let { CollectionItem(it) } }
+    }
+
     override suspend fun addGameToCollection(gameId: Long) {
         val user = authRepository.getCurrentUser()
         collectionDao.addToEnd(user.id, gameId)
     }
 
+
     override fun getUserCollection(userId: Long): Flow<List<CollectionItem>> {
+
         TODO("Not implemented yet")
     }
 
