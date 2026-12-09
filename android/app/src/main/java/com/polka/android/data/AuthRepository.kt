@@ -1,12 +1,15 @@
 package com.polka.android.data
 
 import com.polka.android.data.api.AuthApi
+import com.polka.android.data.model.RegisterResult
 import com.polka.android.data.model.User
 import com.polka.android.data.network.AuthException
 import com.polka.android.data.network.JwtClaims
 import com.polka.android.data.network.dto.auth.LoginRequest
 import com.polka.android.data.network.dto.auth.LogoutRequest
 import com.polka.android.data.network.dto.auth.RegisterRequest
+import com.polka.android.data.network.dto.auth.ResendEmailRequest
+import com.polka.android.data.network.dto.auth.VerifyEmailRequest
 import com.polka.android.data.network.toAuthException
 import com.polka.android.data.preferences.AuthPreferences
 import jakarta.inject.Inject
@@ -17,7 +20,11 @@ import kotlinx.coroutines.flow.first
 
 interface AuthRepository {
     suspend fun login(login: String, password: String): Result<Unit>
-    suspend fun register(login: String, username: String, email: String, password: String): Result<Unit>
+    suspend fun register(login: String, username: String, email: String, password: String): Result<RegisterResult>
+
+    suspend fun verifyEmail(verificationId: String, code: String): Result<Unit>
+
+    suspend fun resendEmailCode(verificationId: String): Result<Unit>
     suspend fun logout()
     fun isBggAccountLinked(userId: Long): Flow<Boolean>
     suspend fun validatePasswordLocally(password: String): String
@@ -60,9 +67,13 @@ class DefaultAuthRepository @Inject constructor(
         username: String,
         email: String,
         password: String
-    ): Result<Unit> = authCall {
-        authApi.register(RegisterRequest(login = login, password = password, email = email, username = username))
+    ): Result<RegisterResult> = authCall {
+        val response = authApi.register(
+            RegisterRequest(login = login, password = password, email = email, username = username)
+        )
+        RegisterResult(response.verificationId, response.emailSent)
     }
+
 
     override suspend fun logout() {
         val refreshToken = authPreferences.getRefreshToken()
@@ -100,6 +111,14 @@ class DefaultAuthRepository @Inject constructor(
     override suspend fun getCurrentUser(): User {
         return authPreferences.getUserId()?.let { userRepository.observeUser(it).first() }
             ?: throw AuthException.NotAuthenticated()
+    }
+
+    override suspend fun verifyEmail(verificationId: String, code: String): Result<Unit> = authCall {
+        authApi.verifyEmail(VerifyEmailRequest(verificationId, code))
+    }
+
+    override suspend fun resendEmailCode(verificationId: String): Result<Unit> = authCall {
+        authApi.resendEmail(ResendEmailRequest(verificationId))
     }
 
     private suspend inline fun <T> authCall(block: () -> T): Result<T> = try {
