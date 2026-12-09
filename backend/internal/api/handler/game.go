@@ -146,7 +146,7 @@ func (h *GameHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	buffer := make([]byte, 512)
 
@@ -230,7 +230,7 @@ func (h *GameHandler) GetImage(c *gin.Context) {
 		return
 	}
 
-	defer image.Body.Close()
+	defer func() { _ = image.Body.Close() }()
 
 	c.DataFromReader(http.StatusOK, image.ContentLength, image.ContentType, image.Body, nil)
 }

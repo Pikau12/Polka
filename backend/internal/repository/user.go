@@ -26,7 +26,7 @@ func (r *UserRepository) CreateUser(ctx context.Context, user *model.User) error
 
 func createUser(db *gorm.DB, user *model.User) error {
 	db = db.Session(&gorm.Session{Logger: logger.Discard})
-	db.Config.TranslateError = false
+	db.TranslateError = false
 	err := db.Create(user).Error
 
 	if err == nil {

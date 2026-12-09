@@ -46,7 +46,7 @@ func (s *SMTPSender) Send(ctx context.Context, recipient, subject, body string) 
 	if err != nil {
 		return fmt.Errorf("connect to SMTP server: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()

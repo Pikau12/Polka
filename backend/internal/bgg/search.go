@@ -34,7 +34,7 @@ func (c *Client) Search(ctx context.Context, name string) ([]domain.BggGameSearc
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("search result: %s", resp.Status)
