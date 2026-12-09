@@ -1,7 +1,7 @@
 package com.polka.android.presentation.model
 
 import coil3.request.ImageRequest
-import java.time.LocalDate
+import com.polka.android.data.model.SessionParticipant
 
 data class SessionSummary (
     val sessionId: Long,
@@ -12,4 +12,5 @@ data class SessionSummary (
     val place: String? = null,
     val players: List<String>? = null,
     val winners: Map<String, Boolean>? = null,
+    val playersStatus: Map<String, SessionParticipant.Status>? = null,
 )
