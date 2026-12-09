@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 
 	"github.com/polka/backend/internal/api/dto"
@@ -12,6 +13,7 @@ import (
 )
 
 type GameService struct {
+	imageService   imageImporter
 	gameRepository gameRepository
 	bggClient      GameClient
 }
@@ -25,13 +27,17 @@ type gameRepository interface {
 	GetGameByBggID(ctx context.Context, bggID int64) (*domain.Game, error)
 }
 
+type imageImporter interface {
+	ImportImage(ctx context.Context, gameID int64, imageURL string) (*domain.Image, error)
+}
+
 type GameClient interface {
 	Search(ctx context.Context, name string) ([]domain.BggGameSearch, error)
 	Thing(ctx context.Context, bggIDs []int64) ([]domain.BggGameThing, error)
 }
 
-func NewGameService(gameRepository gameRepository, bggClient GameClient) *GameService {
-	return &GameService{gameRepository: gameRepository, bggClient: bggClient}
+func NewGameService(gameRepository gameRepository, bggClient GameClient, imageService imageImporter) *GameService {
+	return &GameService{gameRepository: gameRepository, bggClient: bggClient, imageService: imageService}
 }
 
 func (s *GameService) SearchGames(ctx context.Context, request dto.SearchGameRequest) ([]domain.GameSearchInfo, int32, bool, error) {
@@ -115,6 +121,16 @@ func (s *GameService) GetGame(ctx context.Context, serverID *int64, bggID *int64
 	}
 	if err != nil {
 		return nil, fmt.Errorf("save game: %w", err)
+	}
+
+	imageURL := games[0].Image
+	if imageURL == "" {
+		imageURL = games[0].Thumbnail
+	}
+	if imageURL != "" {
+		if _, err := s.imageService.ImportImage(ctx, savedGame.ServerID, imageURL); err != nil {
+			slog.WarnContext(ctx, "import BGG cover", slog.Int64("game_id", savedGame.ServerID), slog.Any("error", err))
+		}
 	}
 
 	return savedGame, nil

@@ -1,11 +1,14 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
+	"net/http"
+	"time"
 
 	"github.com/polka/backend/internal/domain"
 	"github.com/polka/backend/internal/model"
@@ -20,7 +23,7 @@ type ImageService struct {
 }
 
 type UploadGameImage struct {
-	Body        multipart.File
+	Body        io.Reader
 	Size        int64
 	ContentType string
 }
@@ -85,7 +88,9 @@ func (s *ImageService) UploadGameImage(ctx context.Context, gameID int64, image 
 
 	savedImage, err := s.imageRepository.CreateForGame(ctx, gameID, domainImage)
 	if err != nil {
-		return nil, fmt.Errorf("upload gameImage to garage: %w", err)
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return nil, errors.Join(fmt.Errorf("attach image to game: %w", err), s.storage.Delete(cleanupCtx, object.ObjectKey))
 	}
 
 	return savedImage, nil
@@ -197,6 +202,42 @@ func (s *ImageService) DeleteUserImage(ctx context.Context, gameID int64, imageI
 	}
 
 	return nil
+}
+
+func (s *ImageService) ImportImage(ctx context.Context, gameID int64, imageURL string) (*domain.Image, error) {
+	const maxImageSize = 10 << 20
+
+	downloadCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(downloadCtx, http.MethodGet, imageURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create image request: %w", err)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("download image: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("download image: HTTP %d", resp.StatusCode)
+	}
+
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxImageSize+1))
+	if err != nil {
+		return nil, fmt.Errorf("read image: %w", err)
+	}
+	if len(data) == 0 || len(data) > maxImageSize {
+		return nil, fmt.Errorf("invalid image size: %d bytes", len(data))
+	}
+
+	return s.UploadGameImage(ctx, gameID, &UploadGameImage{
+		Body:        bytes.NewReader(data),
+		Size:        int64(len(data)),
+		ContentType: http.DetectContentType(data),
+	})
 }
 
 func generateObjectKey(image *UploadGameImage, gameID int64) (string, error) {
