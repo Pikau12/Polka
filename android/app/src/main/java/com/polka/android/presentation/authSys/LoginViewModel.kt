@@ -88,8 +88,10 @@ class LoginViewModel @Inject constructor(
     }
 
     private fun handleOnScreenStart() {
-        if (!shouldShowLoginScreen()) {
-            handleToCollectionScreenNav()
+        viewModelScope.launch {
+            if (!shouldShowLoginScreen()) {
+                handleToCollectionScreenNav()
+            }
         }
     }
 

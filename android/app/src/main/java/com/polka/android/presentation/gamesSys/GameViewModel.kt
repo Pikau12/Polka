@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.polka.android.data.usecase.collection.UpdateGameRatingUseCase
 import com.polka.android.data.usecase.game.AddGameImagesUseCase
-import com.polka.android.data.usecase.game.GetGameByIdUseCase
+import com.polka.android.data.usecase.game.ObserveGameUseCase
 import com.polka.android.data.usecase.user.GetCurrentUserIdUseCase
 import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.model.CollectionItem
@@ -67,7 +67,7 @@ class GameViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val updateGameRatingUseCase: UpdateGameRatingUseCase,
     private val getCurrentUserIdUseCase: GetCurrentUserIdUseCase,
-    private val getGameByIdUseCase: GetGameByIdUseCase,
+    private val observeGameUseCase: ObserveGameUseCase,
     private val addGameImagesUseCase: AddGameImagesUseCase
 ) : ViewModel() {
     private val _state = MutableStateFlow(GameState())
@@ -84,7 +84,7 @@ class GameViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             try {
-                getGameByIdUseCase(gameId)
+                observeGameUseCase(gameId)
                     .collect { game ->
                         _state.update { it.copy(game = game) }
                     }

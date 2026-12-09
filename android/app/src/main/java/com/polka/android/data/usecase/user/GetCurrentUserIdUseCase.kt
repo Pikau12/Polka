@@ -6,7 +6,7 @@ import jakarta.inject.Inject
 class GetCurrentUserIdUseCase @Inject constructor (
     private val authRepository: AuthRepository
 ) {
-    operator fun invoke (): Long{
+    suspend operator fun invoke (): Long{
         return authRepository.getCurrentUser().id
     }
 }
