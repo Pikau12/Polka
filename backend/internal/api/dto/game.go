@@ -5,28 +5,28 @@ import (
 )
 
 type SearchGameRequest struct {
-	Name string `json:"name" binding:"required"`
+	Name string `form:"name" binding:"required"`
 
-	Offset int32 `json:"offset" binding:"gte=0"`
-	Limit  int32 `json:"limit" binding:"required,gte=1,lte=100"`
+	Offset int32 `form:"offset" binding:"gte=0"`
+	Limit  int32 `form:"limit" binding:"required,gte=1,lte=100"`
 
-	MinPlayTimeMinutes *int32 `json:"min_play_time_minutes,omitempty"`
-	MaxPlayTimeMinutes *int32 `json:"max_play_time_minutes,omitempty"`
+	MinPlayTimeMinutes *int32 `form:"min_play_time_minutes"`
+	MaxPlayTimeMinutes *int32 `form:"max_play_time_minutes"`
 
-	MinAge *int32 `json:"min_age,omitempty"`
+	MinAge *int32 `form:"min_age"`
 
-	AvailableCountPlayers []int32 `json:"available_count_players,omitempty"`
+	AvailableCountPlayers []int32 `form:"available_count_players"`
 
-	MinWeight *float64 `json:"min_weight,omitempty"`
-	MaxWeight *float64 `json:"max_weight,omitempty"`
+	MinWeight *float64 `form:"min_weight"`
+	MaxWeight *float64 `form:"max_weight"`
 
-	MinPolkaRating *float64 `json:"min_polka_rating,omitempty"`
-	MinBggRating   *float64 `json:"min_bgg_rating,omitempty"`
+	MinPolkaRating *float64 `form:"min_polka_rating"`
+	MinBggRating   *float64 `form:"min_bgg_rating"`
 
-	Mechanics  []string `json:"mechanics,omitempty"`
-	Categories []string `json:"categories,omitempty"`
-	Publishers []string `json:"publishers,omitempty"`
-	Designers  []string `json:"designers,omitempty"`
+	Mechanics  []string `form:"mechanics"`
+	Categories []string `form:"categories"`
+	Publishers []string `form:"publishers"`
+	Designers  []string `form:"designers"`
 }
 
 type SearchGameResponse struct {

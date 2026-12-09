@@ -3,18 +3,13 @@ package service
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lib/pq"
 	"github.com/polka/backend/internal/api/dto"
 	"github.com/polka/backend/internal/domain"
 	"github.com/polka/backend/internal/model"
 )
-
-type SearchGameResult struct {
-	Games      []domain.GameSearchInfo
-	NextOffset int32
-	HasNext    bool
-}
 
 type CreateGameResult struct {
 	GameID int64
@@ -43,9 +38,9 @@ type GameService struct {
 }
 
 type GameRepository interface {
-	SearchGameByFilter(c context.Context, gameFilter *domain.GameFilter) ([]domain.GameSearchInfo, error)
+	GetGameByFilter(c context.Context, gameFilter *domain.GameFilter) ([]domain.GameSearchInfo, error)
 	FindGamesByBggID(ctx context.Context, ids []int64) ([]int64, error)
-	GetCountGamesByName(ctx context.Context, name string) (int64, error)
+	CountGamesByFilter(ctx context.Context, filter *domain.GameFilter) (int64, error)
 	CreateGame(ctx context.Context, game model.Game) (*model.Game, error)
 	GetGameByID(ctx context.Context, gameID int64) (*model.Game, error)
 }
@@ -59,49 +54,41 @@ func NewGameService(gameRepository GameRepository, bggClient GameClient) *GameSe
 	return &GameService{gameRepository: gameRepository, bggClient: bggClient}
 }
 
-func (s *GameService) SearchGames(ctx context.Context, request dto.SearchGameRequest) (*SearchGameResult, error) {
-	res := &SearchGameResult{}
-
+func (s *GameService) SearchGames(ctx context.Context, request dto.SearchGameRequest) ([]domain.GameSearchInfo, int32, bool, error) {
 	filter := searchGameRequestToGameFilter(request)
 
 	normalizeFilter(filter)
 
 	if err := validateFilter(filter); err != nil {
-		return nil, fmt.Errorf("invalid filter: %w", err)
+		return nil, 0, false, fmt.Errorf("%w: %w", ErrInvalidGameFilter, err)
 	}
 
-	games, err := s.gameRepository.SearchGameByFilter(ctx, filter)
+	games, err := s.gameRepository.GetGameByFilter(ctx, filter)
 	if err != nil {
-		return nil, err
+		return nil, 0, false, err
 	}
 
-	localCount, err := s.gameRepository.GetCountGamesByName(ctx, filter.Name)
+	localCount, err := s.gameRepository.CountGamesByFilter(ctx, filter)
 	if err != nil {
-		return nil, err
+		return nil, 0, false, err
 	}
 
-	if localCount > int64(request.Offset+request.Limit) {
-		res.HasNext = true
-	} else {
-		needCount := int(request.Limit) - len(games)
-		bggOffset := int(request.Offset) - int(localCount)
-		if bggOffset < 0 {
-			bggOffset = 0
-		}
-
-		bggGames, hasNext, err := s.searchGamesWithBgg(ctx, request.Name, bggOffset, needCount)
-		if err != nil {
-			return nil, fmt.Errorf("search bgg games: %w", err)
-		}
-
-		games = append(games, bggGames...)
-		res.HasNext = hasNext
+	nextOffset := filter.Offset + int32(len(games))
+	needCount := int(filter.Limit) - len(games)
+	if needCount == 0 && localCount > int64(nextOffset) {
+		return games, nextOffset, true, nil
 	}
 
-	res.Games = games
-	res.NextOffset = request.Offset + int32(len(games))
+	bggOffset := int(max(int64(filter.Offset)-localCount, 0))
 
-	return res, nil
+	bggGames, hasNext, err := s.searchGamesWithBgg(ctx, filter.Name, bggOffset, needCount)
+	if err != nil {
+		return nil, 0, false, fmt.Errorf("search bgg games: %w", err)
+	}
+
+	games = append(games, bggGames...)
+
+	return games, nextOffset + int32(len(bggGames)), hasNext, nil
 }
 
 func (s *GameService) GetGame(ctx context.Context, request dto.GetGamesRequest) ([]GetGameResult, error) {
@@ -346,7 +333,7 @@ func validateFilter(filter *domain.GameFilter) error {
 
 	for _, count := range filter.AvailableCountPlayers {
 		if count <= 0 {
-			return fmt.Errorf("available_count_players must be greater than or equal to 0")
+			return fmt.Errorf("available_count_players must be greater than 0")
 		}
 	}
 
@@ -370,8 +357,12 @@ func validateFilter(filter *domain.GameFilter) error {
 		return fmt.Errorf("invalid offset")
 	}
 
-	if filter.Limit < 0 && filter.Limit > 100 {
-		return fmt.Errorf("invalid limit")
+	if filter.Limit < 1 || filter.Limit > 100 {
+		return fmt.Errorf("limit must be between 1 and 100")
+	}
+
+	if int64(filter.Offset)+int64(filter.Limit) > math.MaxInt32 {
+		return fmt.Errorf("offset plus limit must not exceed %d", math.MaxInt32)
 	}
 
 	return nil

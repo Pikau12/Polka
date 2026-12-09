@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -19,7 +20,7 @@ type GameHandler struct {
 }
 
 type GameService interface {
-	SearchGames(ctx context.Context, request dto.SearchGameRequest) (*service.SearchGameResult, error)
+	SearchGames(ctx context.Context, request dto.SearchGameRequest) ([]domain.GameSearchInfo, int32, bool, error)
 	CreateGame(ctx context.Context, name string) (*service.CreateGameResult, error)
 	GetGame(ctx context.Context, request dto.GetGamesRequest) ([]service.GetGameResult, error)
 }
@@ -36,25 +37,29 @@ func NewGameHandler(service GameService, imageService ImageService, log *slog.Lo
 }
 
 func (h *GameHandler) SearchGames(c *gin.Context) {
-	request := dto.SearchGameRequest{}
+	var query dto.SearchGameRequest
 
-	if err := c.ShouldBindJSON(&request); err != nil {
+	if err := c.ShouldBindQuery(&query); err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	searchGamesRes, err := h.gameService.SearchGames(c, request)
+	games, nextOffset, hasNext, err := h.gameService.SearchGames(c.Request.Context(), query)
 	if err != nil {
-		h.log.ErrorContext(c.Request.Context(), "search game by filter", slog.Any("error", err))
+		if errors.Is(err, service.ErrInvalidGameFilter) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err})
+		h.log.ErrorContext(c.Request.Context(), "search game by filter", slog.Any("error", err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 
 	response := dto.SearchGameResponse{
-		Games:      searchGamesRes.Games,
-		NextOffset: searchGamesRes.NextOffset,
-		HasNext:    searchGamesRes.HasNext,
+		Games:      games,
+		NextOffset: nextOffset,
+		HasNext:    hasNext,
 	}
 
 	c.JSON(http.StatusOK, response)
