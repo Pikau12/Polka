@@ -78,6 +78,12 @@ interface SessionDao {
     suspend fun getSessionById(sessionId: Long): SessionEntity?
 
     @Query("""
+    SELECT * FROM sessions
+    WHERE sessions.id = :sessionId
+    """)
+    fun observeSession(sessionId: Long): Flow<SessionEntity?>
+
+    @Query("""
         DELETE FROM sessions
         WHERE sessions.id = :sessionId
     """)
