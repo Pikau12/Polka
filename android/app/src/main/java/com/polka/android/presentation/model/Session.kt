@@ -5,7 +5,7 @@ import coil3.request.ImageRequest
 data class Session(
     val id: Long,
     val gameId: Long,
-    val isActiveUserCreated: Boolean = true,
+    val isActiveUserCreated: Boolean = true, // edit is available or not
 
     val note: String = "",
 
