@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.theme.PolkaGameDescriptionBlockColors
 import com.polka.android.presentation.theme.PolkaTheme
 
@@ -44,24 +45,24 @@ fun DescriptionBlock(
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS),
         colors = PolkaGameDescriptionBlockColors
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(10.dp)
+                .padding(UiConstants.TEXT_BLOCK_MAIN_PADDING)
                 .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(UiConstants.TEXT_BLOCK_VERTICAL_GAP)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .clickable(onClick = onClick)
-                    .padding(vertical = 5.dp),
+                    .clickable(onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(UiConstants.TEXT_BLOCK_HORIZONTAL_GAP)
             ) {
                 Icon(
                     imageVector = if (!inDetail) Icons.Filled.KeyboardArrowDown
@@ -95,7 +96,7 @@ fun DescriptionBlock(
                 label = "description"
             ) { expanded ->
                 Box(
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = UiConstants.TEXT_BLOCK_ADDITIONAL_HORIZONTAL_PADDING)
                 ) {
                     Text(
                         text = if (!expanded) shortDescription else fullDescription,

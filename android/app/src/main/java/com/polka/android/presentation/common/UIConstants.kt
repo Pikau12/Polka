@@ -40,4 +40,9 @@ object UiConstants {
 
     val PHOTO_BLOCK_HEIGHT = 160.dp
     val PHOTO_BORDER_SIZE = 5.dp
+
+    val TEXT_BLOCK_MAIN_PADDING = 10.dp
+    val TEXT_BLOCK_HORIZONTAL_GAP = 10.dp
+    val TEXT_BLOCK_VERTICAL_GAP = 6.dp
+    val TEXT_BLOCK_ADDITIONAL_HORIZONTAL_PADDING = 5.dp
 }
