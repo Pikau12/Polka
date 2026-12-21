@@ -30,8 +30,8 @@ import com.polka.android.presentation.common.buttons.AddToCollectionButton
 import com.polka.android.presentation.common.buttons.EditButton
 import com.polka.android.presentation.common.dialogs.PhotoViewer
 import com.polka.android.presentation.common.dialogs.RatingTipPopUp
-import com.polka.android.presentation.common.layout.GameDescriptionBlock
-import com.polka.android.presentation.common.layout.GamePhotoBlock
+import com.polka.android.presentation.common.layout.DescriptionBlock
+import com.polka.android.presentation.common.layout.PhotoBlock
 import com.polka.android.presentation.common.layout.GameRatingBlock
 import com.polka.android.presentation.common.layout.MainGameInfoBlock
 import com.polka.android.presentation.common.layout.TopBar
@@ -113,7 +113,7 @@ fun GameScreen(
 
                     if (game.shortDescription != null && game.description != null) {
                         item {
-                            GameDescriptionBlock(
+                            DescriptionBlock(
                                 state.isInDetailDescription,
                                 onClick = {
                                     viewModel.handleEvent(GameScreenEvent.onDescriptionClick)
@@ -145,7 +145,7 @@ fun GameScreen(
 
                     if (game.isInUserCollection) {
                         item {
-                            GamePhotoBlock(
+                            PhotoBlock(
                                 images = game.userImages,
                                 onAddPhotoClick = {
                                     photoPickerLauncher.launch(

@@ -34,7 +34,7 @@ import com.polka.android.presentation.theme.PolkaGameDescriptionBlockColors
 import com.polka.android.presentation.theme.PolkaTheme
 
 @Composable
-fun GameDescriptionBlock(
+fun DescriptionBlock(
     inDetail: Boolean = false,
     onClick: () -> Unit,
     shortDescription: String,
@@ -109,7 +109,7 @@ fun GameDescriptionBlock(
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 400)
 @Composable
-fun GameDescriptionBlockPreview() {
+fun DescriptionBlockPreview() {
     var inDetail by remember { mutableStateOf(false) }
 
     PolkaTheme {
@@ -119,7 +119,7 @@ fun GameDescriptionBlockPreview() {
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter
         ) {
-            GameDescriptionBlock(
+            DescriptionBlock(
                 inDetail = inDetail,
                 onClick = { inDetail = !inDetail },
                 shortDescription = "Decide the fate of the woodland as asymmetric factions fight for contrasting goals. ",
