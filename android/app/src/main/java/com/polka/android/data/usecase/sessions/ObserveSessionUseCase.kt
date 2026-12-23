@@ -68,7 +68,7 @@ class SessionAndGameMapper @Inject constructor(
             isActiveUserCreated = activeUserId == session.creatorId,
             note = session.note,
             gameImageRequest = game.gameImage?.let { image -> imageRepository.toRequest(image) },
-            images = session.images.map { image -> imageRepository.toRequest(imageSource = ImageSource) }, // TODO
+            images = emptyList(), //session.images.map { image -> imageRepository.toRequest(imageSource = ImageSource) }, // TODO
             startedAt = Instant.ofEpochMilli(session.startedAt)
                 .atZone(ZoneId.systemDefault())
                 .format(formatter),
@@ -79,8 +79,8 @@ class SessionAndGameMapper @Inject constructor(
                 "$durationHours h $durationMinutes m"
             },
             place = session.place,
-            status = session.status,
-            players = session.
+            status = Session.Status.FINISHED, //session.status, // TODO
+            players = emptyList() // TODO
         )
     }
 }

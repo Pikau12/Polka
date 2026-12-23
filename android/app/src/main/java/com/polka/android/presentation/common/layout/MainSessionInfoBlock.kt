@@ -2,8 +2,10 @@ package com.polka.android.presentation.common.layout
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,10 +26,10 @@ import com.polka.android.R
 import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.common.UiConstants.MAIN_CORNER_RADIUS
 import com.polka.android.presentation.common.UiConstants.MAIN_GAME_IMAGE_HEIGHT
+import com.polka.android.presentation.common.UiConstants.PLACE_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.PLAYERS_COUNT_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.RELEASE_YEAR_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.TIME_RANGE_ICON_SIZE
-import com.polka.android.presentation.common.UiConstants.PLACE_ICON_SIZE
 import com.polka.android.presentation.common.fields.IconWithTextRow
 import com.polka.android.presentation.model.Session
 import com.polka.android.presentation.theme.PolkaCardDefaultColors
@@ -122,58 +124,91 @@ fun MainSessionInfoBlock(
     }
 }
 
-@Preview(showBackground = true, name = "Full data")
+@Preview(
+    showBackground = true,
+    name = "Full data"
+)
 @Composable
 private fun MainSessionInfoBlockFullPreview() {
     PolkaTheme {
-        MainSessionInfoBlock(
-            gameImage = null,
-            startedAt = "15.01.2024 13:30",
-            status = Session.Status.FINISHED,
-            playersCount = 4,
-            duration = "01:02:05",
-            place = "Moscow"
-        )
+        Box(
+            modifier = Modifier
+                .size(400.dp)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            MainSessionInfoBlock(
+                gameImage = null,
+                startedAt = "15.01.2024 13:30",
+                status = Session.Status.FINISHED,
+                playersCount = 4,
+                duration = "1 h 2 m",
+                place = "Moscow"
+            )
+        }
     }
 }
 
-@Preview(showBackground = true, name = "Scheduled, no players/duration/place")
+@Preview(
+    showBackground = true,
+    name = "Scheduled, no players/duration/place"
+)
 @Composable
 private fun MainSessionInfoBlockScheduledPreview() {
     PolkaTheme {
-        MainSessionInfoBlock(
-            gameImage = null,
-            startedAt = "20.02.2024 18:00",
-            status = Session.Status.SCHEDULED,
-            playersCount = null,
-            duration = null,
-            place = null
-        )
+        Box(
+            modifier = Modifier
+                .size(400.dp)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            MainSessionInfoBlock(
+                gameImage = null,
+                startedAt = "20.02.2024 18:00",
+                status = Session.Status.SCHEDULED,
+                playersCount = null,
+                duration = null,
+                place = null
+            )
+        }
     }
 }
 
-@Preview(showBackground = true, name = "Single player")
+@Preview(
+    showBackground = true,
+    name = "Single player"
+)
 @Composable
 private fun MainSessionInfoBlockSinglePlayerPreview() {
     PolkaTheme {
-        MainSessionInfoBlock(
-            gameImage = null,
-            startedAt = "01.03.2024 10:00",
-            status = Session.Status.STARTED,
-            playersCount = 1,
-            duration = "00:45:00",
-            place = "Online"
-        )
+        Box(
+            modifier = Modifier
+                .size(400.dp)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            MainSessionInfoBlock(
+                gameImage = null,
+                startedAt = "01.03.2024 10:00",
+                status = Session.Status.STARTED,
+                playersCount = 1,
+                duration = "00:45:00",
+                place = "Online"
+            )
+        }
     }
 }
 
-@Preview(showBackground = true, name = "All variants column")
+@Preview(
+    showBackground = true,
+    name = "All variants column"
+)
 @Composable
 private fun MainSessionInfoBlockAllVariantsPreview() {
     PolkaTheme {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -187,7 +222,7 @@ private fun MainSessionInfoBlockAllVariantsPreview() {
             )
             MainSessionInfoBlock(
                 gameImage = null,
-                startedAt = "20.02.2024 18:00",
+                startedAt = "20.02.2024",
                 status = Session.Status.SCHEDULED,
                 playersCount = null,
                 duration = null,
