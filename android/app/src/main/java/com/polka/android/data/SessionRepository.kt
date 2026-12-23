@@ -21,6 +21,8 @@ interface SessionRepository {
     fun getSessionsByGameId(gameId: Long): Flow<List<Session>>
     suspend fun getSessionById(sessionId: Long): Session?
     suspend fun getParticipants(sessionId: Long): List<SessionParticipant>
+
+    fun observeSession(sessionId: Long): Flow<Session?>
 }
 
 class DefaultSessionRepository @Inject constructor(
@@ -67,5 +69,10 @@ class DefaultSessionRepository @Inject constructor(
 
     override suspend fun getParticipants(sessionId: Long): List<SessionParticipant> {
         return sessionDao.getParticipants(sessionId).map { it.toModel() }
+    }
+
+    override fun observeSession(sessionId: Long): Flow<Session?> {
+        return sessionDao.observeSession(sessionId)
+            .map { entity -> entity?.toModel() }
     }
 }

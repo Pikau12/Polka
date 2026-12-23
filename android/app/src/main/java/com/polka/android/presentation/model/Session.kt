@@ -9,6 +9,7 @@ data class Session(
 
     val note: String = "",
 
+    val gameImageRequest: ImageRequest?,
     val images: List<ImageRequest>,
 
     val startedAt: String,
@@ -20,7 +21,11 @@ data class Session(
 
     val players: List<SessionParticipant>,
 ) {
-    enum class Status { SCHEDULED, STARTED, FINISHED, CANCELLED }
+    enum class Status {
+        SCHEDULED, STARTED, FINISHED, CANCELLED;
+
+        override fun toString(): String = name.lowercase()
+    }
 
     data class SessionParticipant(
         val id: Long,

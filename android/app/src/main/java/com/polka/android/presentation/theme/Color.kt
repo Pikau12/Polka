@@ -96,6 +96,7 @@ val PolkaReleaseYearBackground = PolkaOne
 val PolkaPlayerCountBackground = PolkaEleven
 val PolkaTimeRangeBackground = PolkaTwo
 val PolkaAgeRestrictionBackground = PolkaTwelve
+val PolkaPlaceBackground = PolkaTwelve
 val PolkaWeightBackground = PolkaThree
 val PolkaWeightHard = PolkaSix
 val PolkaWeightLow = OnSurface

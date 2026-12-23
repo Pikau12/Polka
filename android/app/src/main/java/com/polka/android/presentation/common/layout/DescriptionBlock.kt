@@ -52,7 +52,7 @@ fun DescriptionBlock(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(UiConstants.TEXT_BLOCK_MAIN_PADDING)
+                .padding(UiConstants.CARD_MAIN_PADDING)
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(UiConstants.TEXT_BLOCK_VERTICAL_GAP)
         ) {
