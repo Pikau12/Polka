@@ -1,6 +1,8 @@
 package com.polka.android.presentation.model
 
 import coil3.request.ImageRequest
+import com.polka.android.data.model.Session
+import com.polka.android.data.model.SessionParticipant
 
 data class Session(
     val id: Long,
@@ -43,4 +45,12 @@ data class Session(
          */
         enum class Status { ACCEPTED, PENDING, DECLINED }
     }
+}
+
+fun Session.Status.toUiStatus() : com.polka.android.presentation.model.Session.Status{
+    return com.polka.android.presentation.model.Session.Status.valueOf(this.name)
+}
+
+fun SessionParticipant.Status.toUiStatus() : com.polka.android.presentation.model.Session.SessionParticipant.Status{
+    return com.polka.android.presentation.model.Session.SessionParticipant.Status.valueOf(this.name)
 }

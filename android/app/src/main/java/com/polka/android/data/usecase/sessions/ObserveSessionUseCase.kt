@@ -1,11 +1,14 @@
 package com.polka.android.data.usecase.sessions
 
-import coil3.decode.ImageSource
 import com.polka.android.data.AuthRepository
 import com.polka.android.data.GameRepository
 import com.polka.android.data.SessionRepository
+import com.polka.android.data.UserRepository
 import com.polka.android.data.image.ImageRepository
+import com.polka.android.data.model.Game
+import com.polka.android.data.model.SessionParticipant
 import com.polka.android.presentation.model.Session
+import com.polka.android.presentation.model.toUiStatus
 import jakarta.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -13,9 +16,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.Instant
 
 class ObserveSessionUseCase @Inject constructor(
     private val gameRepository: GameRepository,
@@ -29,9 +32,11 @@ class ObserveSessionUseCase @Inject constructor(
                 if (session == null) {
                     flowOf<Session?>(null)
                 } else {
+                    val sessionParticipants = sessionRepository.getParticipants(sessionId)
+
                     gameRepository.observeGame(session.gameId)
                         .mapLatest { game ->
-                            game?.let { mapper.map(session, it) }
+                            game?.let { mapper.map(session, sessionParticipants, it) }
                         }
                 }
             }
@@ -41,10 +46,12 @@ class ObserveSessionUseCase @Inject constructor(
 class SessionAndGameMapper @Inject constructor(
     private val imageRepository: ImageRepository,
     private val authRepository: AuthRepository,
+    private val userRepository: UserRepository,
 ) {
     suspend fun map(
         session: com.polka.android.data.model.Session,
-        game: com.polka.android.data.model.Game,
+        sessionParticipants: List<SessionParticipant>,
+        game: Game,
     ): Session {
         val activeUserId = authRepository.getCurrentUser().id
 
@@ -65,6 +72,7 @@ class SessionAndGameMapper @Inject constructor(
         return Session(
             id = session.id,
             gameId = game.id,
+            gameName = game.name,
             isActiveUserCreated = activeUserId == session.creatorId,
             note = session.note,
             gameImageRequest = game.gameImage?.let { image -> imageRepository.toRequest(image) },
@@ -79,9 +87,19 @@ class SessionAndGameMapper @Inject constructor(
                 "$durationHours h $durationMinutes m"
             },
             place = session.place,
-            status = Session.Status.FINISHED, //session.status, // TODO
-            players = emptyList(), // TODO
-            gameName = game.name
+            status = session.status.toUiStatus(),
+            players = sessionParticipants.map {
+                val userName = it.userId?.let{ userRepository.getUser(it)?.username }
+
+                Session.SessionParticipant(
+                    id = it.id,
+                    userId = it.userId,
+                    nameOrUserName = userName ?: it.name ?: "undefined name",
+                    isWinner = it.isWinner,
+                    score = it.score.toString(),
+                    status = it.status.toUiStatus()
+                )
+            }
         )
     }
 }
