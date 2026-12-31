@@ -32,6 +32,7 @@ import com.polka.android.R
 import com.polka.android.presentation.common.buttons.AddSessionButton
 import com.polka.android.presentation.common.buttons.AddToCollectionButton
 import com.polka.android.presentation.common.buttons.EditButton
+import com.polka.android.presentation.common.dialogs.CircularIndicatorOnScreen
 import com.polka.android.presentation.common.dialogs.PhotoViewer
 import com.polka.android.presentation.common.dialogs.RatingTipPopUp
 import com.polka.android.presentation.common.layout.DescriptionBlock
@@ -177,20 +178,9 @@ fun GameScreen(
 
                     // Blocking UI when images is saving
                     if (state.isSavingImages) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { /* snap up click */ }
-                                .background(Color.Black.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        CircularIndicatorOnScreen(
+                            text = "Images is saving"
+                        )
                     }
                 }
             }
@@ -228,20 +218,9 @@ fun GameScreen(
                 }
             }
         }?: run {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { /* snap up click */ }
-                    .background(Color.Black.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+            CircularIndicatorOnScreen(
+                text = "Game is loading"
+            )
         }
     }
 
