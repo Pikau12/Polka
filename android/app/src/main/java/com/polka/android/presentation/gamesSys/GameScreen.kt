@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +57,8 @@ fun GameScreen(
             viewModel.handleEvent(GameScreenEvent.onImagesSelected(uris))
         }
     }
+
+    val lazyColumnState = rememberLazyListState()
 
     // Log the error only when the game changes
     LaunchedEffect(state.game) {
@@ -109,7 +112,8 @@ fun GameScreen(
             ) { paddingValues ->
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
+                        state = lazyColumnState,
                     ) {
                         item {
                             MainGameInfoBlock(

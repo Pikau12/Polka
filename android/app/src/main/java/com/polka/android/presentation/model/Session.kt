@@ -5,6 +5,7 @@ import coil3.request.ImageRequest
 data class Session(
     val id: Long,
     val gameId: Long,
+    val gameName: String,
     val isActiveUserCreated: Boolean = true, // edit is available or not
 
     val note: String = "",
@@ -30,17 +31,11 @@ data class Session(
     data class SessionParticipant(
         val id: Long,
         val userId: Long?,
-        val name: String?,
+        val nameOrUserName: String,
         val isWinner: Boolean = false,
-        val score: Double? = null,
+        val score: String? = null,
         val status: Status = Status.ACCEPTED,
     ) {
-        init {
-            require(userId != null || !name.isNullOrBlank()) {
-                "A participant must be either a user or have a name"
-            }
-        }
-
         /**
          * ACCEPTED: takes part (friends and own sessions need no confirmation).
          * PENDING: another Polka user was added and has not answered yet.

@@ -80,7 +80,8 @@ class SessionAndGameMapper @Inject constructor(
             },
             place = session.place,
             status = Session.Status.FINISHED, //session.status, // TODO
-            players = emptyList() // TODO
+            players = emptyList(), // TODO
+            gameName = game.name
         )
     }
 }
