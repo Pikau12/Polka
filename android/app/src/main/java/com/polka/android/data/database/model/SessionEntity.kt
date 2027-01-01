@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.polka.android.data.image.ImageSource
 import com.polka.android.data.model.Session
 
 @Entity(
@@ -41,11 +42,7 @@ data class SessionEntity(
 
     val note: String = "",
 
-    /*
-     *  A list of URL to images.
-     *  TODO: when implementing utility for list conversion, replace this with an empty list from that utility.
-     */
-    val images: String = "[]",
+    val images: List<ImageSource.Saved> = emptyList(),
 
     val startedAt: Long = System.currentTimeMillis(),
     val finishedAt: Long? = null,

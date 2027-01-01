@@ -1,16 +1,14 @@
 package com.polka.android.data.model
 
+import com.polka.android.data.image.ImageSource
+
 data class Session(
     val id: Long = 0,
     val gameId: Long,
     val creatorId: Long?,
 
     val note: String = "",
-    /*
-        A list of URL to images.
-        TODO: when implementing utility for list conversion, replace this with an empty list from that utility.
-     */
-    val images: String = "[]",
+    val images: List<ImageSource.Saved> = emptyList(),
 
     val startedAt: Long = System.currentTimeMillis(),
     val finishedAt: Long? = null,
