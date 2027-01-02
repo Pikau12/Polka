@@ -17,7 +17,7 @@ import (
 	"github.com/polka/backend/internal/repository"
 )
 
-type AuthRepository interface {
+type authRepository interface {
 	CreateUserWithVerification(ctx context.Context, user *model.User, verification *model.EmailVerification) error
 	FindByLogin(ctx context.Context, login string) (*model.User, error)
 	GetByID(ctx context.Context, id int64) (*model.User, error)
@@ -28,12 +28,12 @@ type AuthRepository interface {
 	RevokeAuthSession(ctx context.Context, id int64, revokedAt time.Time) error
 }
 
-type PasswordHasher interface {
+type passwordHasher interface {
 	Hash(password string) (string, error)
 	Compare(password string, hash string) error
 }
 
-type TokenManager interface {
+type tokenManager interface {
 	CreateAccessToken(userID int64) (*jwt.AccessToken, error)
 
 	CreateRefreshToken() (*jwt.RefreshToken, error)
@@ -41,14 +41,14 @@ type TokenManager interface {
 }
 
 type AuthService struct {
-	authRepository AuthRepository
-	passwordHasher PasswordHasher
-	tokenManager   TokenManager
+	authRepository authRepository
+	passwordHasher passwordHasher
+	tokenManager   tokenManager
 	emailSender    EmailSender
 	emailSecret    []byte
 }
 
-func NewAuthService(authRepository AuthRepository, passwordHasher PasswordHasher, tokenManager TokenManager, emailSender EmailSender, emailSecret []byte) *AuthService {
+func NewAuthService(authRepository authRepository, passwordHasher passwordHasher, tokenManager tokenManager, emailSender EmailSender, emailSecret []byte) *AuthService {
 	return &AuthService{
 		authRepository: authRepository,
 		passwordHasher: passwordHasher,

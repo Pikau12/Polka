@@ -21,11 +21,7 @@ var (
 	ErrSessionConflict     = errors.New("session data conflict")
 )
 
-type SessionGameRepository interface {
-	GetGameByID(ctx context.Context, gameID int64) (*model.Game, error)
-}
-
-type SessionRepository interface {
+type sessionRepository interface {
 	Create(ctx context.Context, session *domain.Session) (*domain.Session, error)
 	GetAll(ctx context.Context, userID int64) ([]domain.Session, error)
 	GetByID(ctx context.Context, id int64) (*domain.Session, error)
@@ -35,11 +31,11 @@ type SessionRepository interface {
 }
 
 type SessionService struct {
-	sessions SessionRepository
-	games    SessionGameRepository
+	sessions sessionRepository
+	games    gameReader
 }
 
-func NewSessionService(sessions SessionRepository, games SessionGameRepository) *SessionService {
+func NewSessionService(sessions sessionRepository, games gameReader) *SessionService {
 	return &SessionService{sessions: sessions, games: games}
 }
 
