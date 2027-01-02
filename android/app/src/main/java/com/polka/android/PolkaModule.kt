@@ -5,6 +5,9 @@ import android.content.pm.ApplicationInfo
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.polka.android.data.api.AuthApi
+import com.polka.android.data.api.CollectionApi
+import com.polka.android.data.api.GamesApi
+import com.polka.android.data.api.SessionsApi
 import com.polka.android.data.network.AuthInterceptor
 import com.polka.android.data.network.TokenAuthenticator
 import dagger.Module
@@ -81,6 +84,21 @@ class PolkaModule {
     @Singleton
     fun provideAuthApi(@Named("plain") retrofit: Retrofit): AuthApi =
         retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideGamesApi(@Named("authorized") retrofit: Retrofit): GamesApi =
+        retrofit.create(GamesApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideCollectionApi(@Named("authorized") retrofit: Retrofit): CollectionApi =
+        retrofit.create(CollectionApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideSessionsApi(@Named("authorized") retrofit: Retrofit): SessionsApi =
+        retrofit.create(SessionsApi::class.java)
 
     @Provides
     fun provideImageLoader(
