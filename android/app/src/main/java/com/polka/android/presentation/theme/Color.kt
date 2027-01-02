@@ -1,17 +1,13 @@
 package com.polka.android.presentation.theme
 
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButtonColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import coil3.compose.AsyncImagePainter
-import com.polka.android.Polka
 
 // ===== Main colors =====
 val Primary = Color(0xFF9B5860)
@@ -91,11 +87,19 @@ val PolkaUserRatingStar = PolkaThree
 val EmptyColor = Color(0x00FFFFFF)
 
 
+// SessionPlayersInfoBlock
+val PolkaPlayersBackground = PolkaTwelve
+val PolkaPlayerBackground = PolkaSix
+val PolkaWinnerBackground = Color(0xFFF4D01B)
+val PolkaVPBackground = PolkaThree
+
+
 // MainGameInfoBlock
 val PolkaReleaseYearBackground = PolkaOne
 val PolkaPlayerCountBackground = PolkaEleven
 val PolkaTimeRangeBackground = PolkaTwo
 val PolkaAgeRestrictionBackground = PolkaTwelve
+val PolkaPlaceBackground = PolkaTwelve
 val PolkaWeightBackground = PolkaThree
 val PolkaWeightHard = PolkaSix
 val PolkaWeightLow = OnSurface

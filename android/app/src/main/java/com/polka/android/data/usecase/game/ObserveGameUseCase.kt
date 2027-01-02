@@ -44,16 +44,19 @@ class ObserveGameUseCase @Inject constructor(
 }
 
 class GameAndCollectionItemMapper @Inject constructor(
-    private val imageRepository: ImageRepository
+    private val imageRepository: ImageRepository,
+    private val authRepository: AuthRepository,
 ) {
-    fun map(
+    suspend fun map(
         game: com.polka.android.data.model.Game,
         collectionItem: com.polka.android.data.model.CollectionItem?,
     ): Game {
-        return Game( // TODO : update
+        val activeUserId = authRepository.getCurrentUser().id
+
+        return Game(
             isUserCreated = game.bggId == null,
             isInUserCollection = collectionItem != null,
-            isActiveUserCreation = false, // TODO: after pull request
+            isActiveUserCreation = activeUserId == game.creatorId,
 
             status = collectionItem?.status?.toUIStatusSet(),
             userRating = collectionItem?.rating,

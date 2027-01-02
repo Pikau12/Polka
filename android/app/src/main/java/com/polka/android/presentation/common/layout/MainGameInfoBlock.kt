@@ -1,6 +1,5 @@
 package com.polka.android.presentation.common.layout
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,19 +26,20 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.polka.android.R
+import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.common.UiConstants.AGE_RESTRICTION_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.MAINGAMEINFOBLOCK_CARD_HEIGHT
-import com.polka.android.presentation.common.UiConstants.MAINGAMEINFOBLOCK_GAME_IMAGE_HEIGHT
+import com.polka.android.presentation.common.UiConstants.MAIN_GAME_IMAGE_HEIGHT
 import com.polka.android.presentation.common.UiConstants.MAIN_CORNER_RADIUS
 import com.polka.android.presentation.common.UiConstants.PLAYERS_COUNT_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.RELEASE_YEAR_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.TIME_RANGE_ICON_SIZE
 import com.polka.android.presentation.common.UiConstants.WEIGHT_ICON_SIZE
+import com.polka.android.presentation.common.fields.IconWithTextRow
 import com.polka.android.presentation.common.icons.SmallIcon
 import com.polka.android.presentation.theme.PolkaAgeRestrictionBackground
 import com.polka.android.presentation.theme.PolkaMainGameInfoBlockColors
@@ -73,15 +73,15 @@ fun MainGameInfoBlock(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(13.dp)
+                .padding(UiConstants.CARD_MAIN_PADDING),
+            horizontalArrangement = Arrangement.spacedBy(UiConstants.CARD_MAIN_HORIZONTAL_GAP)
         ) {
             if (image != null) {
                 AsyncImage(
                     model = image,
                     contentDescription = "Game image",
                     modifier = Modifier
-                        .size(MAINGAMEINFOBLOCK_GAME_IMAGE_HEIGHT)
+                        .size(MAIN_GAME_IMAGE_HEIGHT)
                         .clip(RoundedCornerShape(MAIN_CORNER_RADIUS)),
                     contentScale = ContentScale.Crop
                 )
@@ -90,7 +90,7 @@ fun MainGameInfoBlock(
                     painter = painterResource(R.drawable.ic_game_placeholder),
                     contentDescription = "Game image",
                     modifier = Modifier
-                        .size(MAINGAMEINFOBLOCK_GAME_IMAGE_HEIGHT)
+                        .size(MAIN_GAME_IMAGE_HEIGHT)
                         .clip(RoundedCornerShape(MAIN_CORNER_RADIUS)),
                     contentScale = ContentScale.Crop
                 )
@@ -98,23 +98,23 @@ fun MainGameInfoBlock(
 
             Column(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(UiConstants.CARD_MAIN_VERTICAL_GAP)
             ) {
-                ImageInBoxAndTextRow(
+                IconWithTextRow(
                     icon = R.drawable.calendar_icon,
                     iconSize = RELEASE_YEAR_ICON_SIZE,
                     text = "Release: ${releaseYear ?: "N/A"}",
                     iconBackgroundColor = PolkaReleaseYearBackground
                 )
 
-                ImageInBoxAndTextRow(
+                IconWithTextRow(
                     icon = R.drawable.players_count_icon,
                     iconSize = PLAYERS_COUNT_ICON_SIZE,
                     text = "${playerCount ?: "N/A"}${if (bestPlayerCount != null) " (Best: $bestPlayerCount)" else ""}",
                     iconBackgroundColor = PolkaPlayerCountBackground
                 )
 
-                ImageInBoxAndTextRow(
+                IconWithTextRow(
                     icon = R.drawable.time_range_icon,
                     iconSize = TIME_RANGE_ICON_SIZE,
                     text = "${timeRange ?: "N/A"}${if (averageSessionTime != null) " (Average: $averageSessionTime)" else ""}",
@@ -128,31 +128,6 @@ fun MainGameInfoBlock(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun ImageInBoxAndTextRow(
-    @DrawableRes icon: Int,
-    iconSize: Dp,
-    text: String,
-    iconBackgroundColor: Color
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SmallIcon(
-            icon = icon,
-            iconSize = iconSize,
-            backgroundColor = iconBackgroundColor
-        )
-
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-        )
     }
 }
 

@@ -35,7 +35,7 @@ import com.polka.android.presentation.theme.PolkaTheme
 import com.polka.android.presentation.common.buttons.AddPhotoButton
 
 @Composable
-fun GamePhotoBlock(
+fun PhotoBlock(
     images: List<ImageRequest>,
     onAddPhotoClick: () -> Unit,
     onPhotoClick: (Int) -> Unit,
@@ -152,7 +152,7 @@ fun PhotoContainer(
 
 @Preview(heightDp = 800, widthDp = 400)
 @Composable
-fun GamePhotoBlockPreview(){
+fun PhotoBlockPreview(){
     PolkaTheme{
         Box(
             modifier = Modifier
@@ -166,7 +166,7 @@ fun GamePhotoBlockPreview(){
                 ImageRequest.Builder(context).data(R.drawable.ic_game_placeholder).build()
             )
 
-            GamePhotoBlock(
+            PhotoBlock(
                 fakeImages,
                 onAddPhotoClick = {},
                 onPhotoClick = {},

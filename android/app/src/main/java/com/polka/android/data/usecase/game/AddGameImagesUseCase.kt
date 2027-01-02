@@ -15,9 +15,9 @@ class AddGameImagesUseCase @Inject constructor(
     suspend operator fun invoke(gameId: Long, uris: List<Uri>) {
         if (uris.isEmpty()) return
 
-        withContext(Dispatchers.IO) {
-            val unsavedSources = uris.map { ImageSource.Unsaved(it) }
+        val unsavedSources = uris.map { ImageSource.Unsaved(it) }
 
+        withContext(Dispatchers.IO) {
             val savedImages = imageRepository.saveAll(unsavedSources)
 
             val game = gameRepository.getGame(gameId)

@@ -30,11 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.polka.android.presentation.common.UiConstants
 import com.polka.android.presentation.theme.PolkaGameDescriptionBlockColors
 import com.polka.android.presentation.theme.PolkaTheme
 
 @Composable
-fun GameDescriptionBlock(
+fun DescriptionBlock(
     inDetail: Boolean = false,
     onClick: () -> Unit,
     shortDescription: String,
@@ -44,24 +45,24 @@ fun GameDescriptionBlock(
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(UiConstants.MAIN_CORNER_RADIUS),
         colors = PolkaGameDescriptionBlockColors
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(10.dp)
+                .padding(UiConstants.CARD_MAIN_PADDING)
                 .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(UiConstants.TEXT_BLOCK_VERTICAL_GAP)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .clickable(onClick = onClick)
-                    .padding(vertical = 5.dp),
+                    .clickable(onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(UiConstants.TEXT_BLOCK_HORIZONTAL_GAP)
             ) {
                 Icon(
                     imageVector = if (!inDetail) Icons.Filled.KeyboardArrowDown
@@ -95,7 +96,7 @@ fun GameDescriptionBlock(
                 label = "description"
             ) { expanded ->
                 Box(
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = UiConstants.TEXT_BLOCK_ADDITIONAL_HORIZONTAL_PADDING)
                 ) {
                     Text(
                         text = if (!expanded) shortDescription else fullDescription,
@@ -109,7 +110,7 @@ fun GameDescriptionBlock(
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 400)
 @Composable
-fun GameDescriptionBlockPreview() {
+fun DescriptionBlockPreview() {
     var inDetail by remember { mutableStateOf(false) }
 
     PolkaTheme {
@@ -119,7 +120,7 @@ fun GameDescriptionBlockPreview() {
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter
         ) {
-            GameDescriptionBlock(
+            DescriptionBlock(
                 inDetail = inDetail,
                 onClick = { inDetail = !inDetail },
                 shortDescription = "Decide the fate of the woodland as asymmetric factions fight for contrasting goals. ",
